@@ -1,0 +1,408 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>ALIF. — About Me</title>
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link href="https://fonts.googleapis.com/css2?family=Dancing+Script:wght@600;700&family=Lora:wght@500;600&display=swap" rel="stylesheet" />
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  :root { --ink:#2b2a26; --wood:#b98b5c; --wood-d:#7a5634; --sage:#3d4a33; }
+  body {
+    min-height: 100dvh; overflow-x: hidden; color: var(--ink);
+    font-family: "Lora", Georgia, serif;
+    background: radial-gradient(120% 70% at 50% 0%, #fbf6e9 0%, #f1eedb 45%, #cfe0c4 80%, #b9d0ad 100%);
+    display: flex; justify-content: center;
+  }
+  /* soft paper grain */
+  body::before { content:""; position:fixed; inset:0; pointer-events:none; opacity:.25; mix-blend-mode:multiply;
+    background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence baseFrequency='.9' numOctaves='2'/%3E%3CfeColorMatrix values='0 0 0 0 .5 0 0 0 0 .45 0 0 0 0 .35 0 0 0 .25 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E"); }
+
+  .page { width:100%; max-width:460px; padding:22px 18px 48px; position:relative; }
+  .back { position:absolute; top:22px; left:14px; width:42px; height:42px; display:grid; place-items:center;
+    color:var(--ink); border-radius:50%; text-decoration:none; transition:background .2s, transform .2s; z-index:10; }
+  .back:hover { background:rgba(0,0,0,.05); transform:translateX(-2px); }
+
+  h1 { font-family:"Dancing Script", cursive; font-weight:700; font-size:58px; text-align:center; margin-top:38px;
+    position:relative; opacity:0; animation: rise .9s .1s cubic-bezier(.2,.8,.2,1) forwards; }
+  h1 .spark { display:inline-block; width:26px; height:26px; vertical-align:super; margin-left:2px; animation: twinkle 2.6s ease-in-out infinite; }
+  @keyframes twinkle { 0%,100%{ transform:scale(1) rotate(0); opacity:1 } 50%{ transform:scale(.7) rotate(25deg); opacity:.6 } }
+  @keyframes rise { from{ opacity:0; transform:translateY(18px) } to{ opacity:1; transform:none } }
+
+  /* ---------- sky + airship (3D tilt) ---------- */
+  .sky { position:relative; height:420px; margin-top:4px; perspective:900px; }
+  .stars span { position:absolute; width:6px; height:6px; border-radius:50%; background:#fff; box-shadow:0 0 10px 3px rgba(255,236,190,.9);
+    animation: twinkle 3s ease-in-out infinite; }
+  .ship-rig { position:absolute; left:50%; top:6px; width:90%; translate:-50% 0; z-index:2;
+    transform-style:preserve-3d; transition: transform .25s ease-out; cursor:pointer; }
+  .ship-bob { animation: float 6s ease-in-out infinite; transform-style:preserve-3d; }
+  .ship { width:100%; display:block; user-select:none; -webkit-user-drag:none;
+    filter: drop-shadow(0 22px 22px rgba(80,60,30,.22)); transform: translateZ(40px); }
+  .ship-rig.boost .ship-bob { animation: boost .9s cubic-bezier(.3,.7,.2,1), float 6s 0.9s ease-in-out infinite; }
+  @keyframes float { 0%,100%{ transform:translateY(0) rotate(-1.5deg) } 50%{ transform:translateY(-14px) rotate(1.5deg) } }
+  @keyframes boost { 0%{ transform:none } 35%{ transform:translate(18px,-26px) rotate(-6deg) } 70%{ transform:translate(-6px,4px) rotate(2deg) } 100%{ transform:none } }
+
+  /* hanging charms that swing */
+  .charms { position:absolute; left:0; right:0; top:62%; height:0; transform: translateZ(20px); }
+  .charm { position:absolute; top:0; transform-origin: top center; animation: swing 3.2s ease-in-out infinite; cursor:grab; }
+  .charm i { display:block; width:2px; margin:0 auto; background:repeating-linear-gradient(#8f7d62 0 3px, transparent 3px 5px); }
+  .charm b { display:grid; place-items:center; width:22px; height:22px; margin:-1px auto 0; border-radius:50%;
+    background: radial-gradient(circle at 35% 30%, #fff6d8, #e8b85a 60%, #a8742b); box-shadow:0 0 14px 4px rgba(255,210,120,.55); font-size:12px; }
+  .charm.star b { background:none; box-shadow:none; filter: drop-shadow(0 0 8px rgba(255,210,120,.9)); font-size:20px; }
+  @keyframes swing { 0%,100%{ rotate:-7deg } 50%{ rotate:7deg } }
+  .charm.kick { animation: kick 1.4s cubic-bezier(.2,.8,.3,1), swing 3.2s 1.4s ease-in-out infinite; }
+  @keyframes kick { 0%{ rotate:0 } 20%{ rotate:38deg } 45%{ rotate:-24deg } 70%{ rotate:12deg } 100%{ rotate:0 } }
+
+  /* puffy 3D clouds */
+  .cloud { position:absolute; z-index:3; pointer-events:none; animation: drift 10s ease-in-out infinite; }
+  .cloud span { position:absolute; border-radius:50%;
+    background: radial-gradient(circle at 35% 28%, #ffffff 0%, #f6f3ff 40%, #e2e4f6 75%, #d2d9f0 100%);
+    box-shadow: inset -10px -14px 24px rgba(160,170,220,.35), inset 8px 8px 18px rgba(255,240,250,.9), 0 14px 26px rgba(140,150,200,.16); }
+  .c1 { left:-26px; bottom:22px; width:210px; height:110px; }
+  .c2 { right:-30px; bottom:8px; width:240px; height:120px; animation-delay:-3s; }
+  .c3 { left:22%; bottom:-24px; width:230px; height:110px; animation-delay:-6s; z-index:4; }
+  @keyframes drift { 0%,100%{ translate:0 0 } 50%{ translate:12px -4px } }
+
+  /* ---------- 3D mountains ---------- */
+  .mountain-wrap { position:relative; margin-top:6px; height:340px; border-radius:24px; }
+  #mountains { width:100%; height:100%; display:block; cursor:grab; touch-action:pan-y; border-radius:24px; outline:none; }
+  #mountains:active { cursor:grabbing; }
+  .hint { position:absolute; top:6px; right:16px; font-size:14px; color:#5d6b55; display:flex; align-items:center; gap:6px; pointer-events:none; transition:opacity .6s; }
+  .hint svg { animation: spin 4s linear infinite; }
+  @keyframes spin { to { rotate:360deg } }
+  .bubble { position:absolute; left:50%; top:14px; translate:-50% 0; max-width:80%; text-align:center;
+    background:rgba(255,251,240,.92); backdrop-filter: blur(6px); border:1px solid #e2d6bb; border-radius:14px;
+    padding:8px 14px; font-size:14px; box-shadow:0 10px 24px rgba(90,70,40,.15);
+    opacity:0; transform:translateY(-6px) scale(.96); transition:.35s cubic-bezier(.2,.8,.2,1); pointer-events:none; }
+  .bubble.show { opacity:1; transform:none; }
+  .fallback { position:absolute; inset:0; display:grid; place-items:center; color:#6b7660; font-size:14px; }
+
+  /* progress + dream */
+  .altitude { display:flex; align-items:center; gap:10px; margin:10px 6px 0; font-size:13px; color:#5d6b55; }
+  .bar { flex:1; height:8px; border-radius:99px; background:rgba(61,74,51,.12); overflow:hidden; }
+  .bar i { display:block; height:100%; width:0; border-radius:inherit; background:linear-gradient(90deg,#c9a06e,#e07a3f); transition:width .5s; }
+  .climb-btn { border:0; font:inherit; font-size:14px; cursor:pointer; padding:8px 14px; border-radius:99px; color:#fff;
+    background:linear-gradient(180deg,#a67b4f,#7a5634); box-shadow:0 4px 0 #5e4630, 0 8px 16px rgba(94,70,48,.25); transition:transform .1s, box-shadow .1s; }
+  .climb-btn:active { transform:translateY(3px); box-shadow:0 1px 0 #5e4630; }
+
+  .dream { margin-top:22px; text-align:center; font-weight:500; font-size:34px; line-height:1.2; color:#3a3a32; }
+  .dream .w { display:inline-block; opacity:0; transform:translateY(14px); transition:.6s cubic-bezier(.2,.8,.2,1); }
+  .dream.in .w { opacity:1; transform:none; }
+  .dream .peak { color:var(--wood-d); position:relative; }
+  .dream .peak::after { content:""; position:absolute; left:0; right:0; bottom:2px; height:8px; border-radius:4px; background:rgba(224,122,63,.22); transform:scaleX(var(--p,0)); transform-origin:left; transition:transform .6s; }
+  .tip { margin-top:12px; text-align:center; font-size:13px; color:#6b7660; letter-spacing:.3px; }
+
+  .confetti { position:fixed; inset:0; pointer-events:none; z-index:50; }
+  @media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation:none !important; transition:none !important; } h1{opacity:1} .dream .w{opacity:1;transform:none} }
+</style>
+<script type="importmap">{ "imports": { "three": "https://unpkg.com/three@0.164.1/build/three.module.js", "three/addons/": "https://unpkg.com/three@0.164.1/examples/jsm/" } }</script>
+</head>
+<body>
+<main class="page">
+  <a class="back" href="./index.html" aria-label="Back">
+    <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="m15 18-6-6 6-6"/></svg>
+  </a>
+  <h1>About Me<svg class="spark" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"><path d="M12 2c.6 4.6 2.4 7.4 8 8.5-5.6 1.1-7.4 3.9-8 8.5-.6-4.6-2.4-7.4-8-8.5 5.6-1.1 7.4-3.9 8-8.5Z"/><path d="M20 2v4M18 4h4"/></svg></h1>
+
+  <section class="sky" id="sky">
+    <div class="stars" aria-hidden="true">
+      <span style="left:8%;top:18%"></span><span style="left:86%;top:10%;animation-delay:-1s"></span>
+      <span style="left:72%;top:62%;animation-delay:-2s;width:4px;height:4px"></span><span style="left:16%;top:56%;animation-delay:-.5s;width:4px;height:4px"></span>
+    </div>
+    <div class="ship-rig" id="rig" title="Tap me!">
+      <div class="ship-bob">
+        <img class="ship" src="./ship.png" alt="A wooden airship floating above the clouds" />
+        <div class="charms" id="charms">
+          <div class="charm" style="left:22%"><i style="height:70px"></i><b>🔑</b></div>
+          <div class="charm" style="left:40%;animation-delay:-.8s"><i style="height:110px"></i><b></b></div>
+          <div class="charm" style="left:60%;animation-delay:-1.6s"><i style="height:90px"></i><b>🧭</b></div>
+          <div class="charm star" style="left:76%;animation-delay:-2.2s"><i style="height:60px"></i><b>⭐</b></div>
+        </div>
+      </div>
+    </div>
+    <div class="cloud c1" data-depth="18"><span style="left:0;top:40px;width:110px;height:70px"></span><span style="left:40px;top:0;width:100px;height:100px"></span><span style="left:110px;top:28px;width:90px;height:80px"></span></div>
+    <div class="cloud c2" data-depth="26"><span style="left:0;top:50px;width:120px;height:70px"></span><span style="left:50px;top:0;width:120px;height:120px"></span><span style="left:140px;top:36px;width:100px;height:84px"></span></div>
+    <div class="cloud c3" data-depth="36"><span style="left:0;top:44px;width:100px;height:66px"></span><span style="left:52px;top:4px;width:110px;height:104px"></span><span style="left:130px;top:36px;width:96px;height:74px"></span></div>
+  </section>
+
+  <section class="mountain-wrap">
+    <canvas id="mountains" tabindex="0" aria-label="3D wooden mountains. Drag to spin, tap to climb, tap a compass to learn something."></canvas>
+    <div class="fallback" id="fallback">Loading the mountains…</div>
+    <div class="hint" id="hint">
+      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M21 12a9 9 0 1 1-3-6.7"/><path d="M21 4v5h-5"/></svg>360°
+    </div>
+    <div class="bubble" id="bubble"></div>
+  </section>
+
+  <div class="altitude">
+    <span id="alt">0 m</span>
+    <div class="bar"><i id="barFill"></i></div>
+    <button class="climb-btn" id="climbBtn">Climb ↑</button>
+  </div>
+
+  <p class="dream" id="dream">
+    <span class="w">My</span> <span class="w">dream</span> <span class="w">is</span> <span class="w">to</span> <span class="w peak">climb</span><br />
+    <span class="w">the</span> <span class="w peak">mountains!</span>
+  </p>
+  <p class="tip">Drag to spin · Tap to climb · Find the 🧭 compasses</p>
+  <canvas class="confetti" id="confetti"></canvas>
+</main>
+
+<script>
+/* ---------- airship: 3D tilt with mouse / phone tilt, tap to boost ---------- */
+(() => {
+  const sky = document.getElementById('sky'), rig = document.getElementById('rig');
+  const clouds = [...document.querySelectorAll('.cloud')];
+  let tx = 0, ty = 0;
+  const apply = () => {
+    rig.style.transform = `rotateY(${tx * 14}deg) rotateX(${-ty * 10}deg)`;
+    clouds.forEach(c => { const d = +c.dataset.depth; c.style.transform = `translate(${tx * d}px, ${ty * d * .4}px)`; });
+  };
+  sky.addEventListener('pointermove', e => {
+    const r = sky.getBoundingClientRect();
+    tx = (e.clientX - r.left) / r.width * 2 - 1; ty = (e.clientY - r.top) / r.height * 2 - 1; apply();
+  });
+  sky.addEventListener('pointerleave', () => { tx = ty = 0; apply(); });
+  window.addEventListener('deviceorientation', e => {
+    if (e.gamma == null) return;
+    tx = Math.max(-1, Math.min(1, e.gamma / 30)); ty = Math.max(-1, Math.min(1, (e.beta - 45) / 30)); apply();
+  });
+  rig.addEventListener('click', e => {
+    if (e.target.closest('.charm')) return;
+    rig.classList.remove('boost'); void rig.offsetWidth; rig.classList.add('boost');
+  });
+  document.querySelectorAll('.charm').forEach(c => {
+    const kick = () => { c.classList.remove('kick'); void c.offsetWidth; c.classList.add('kick'); };
+    c.addEventListener('pointerenter', kick); c.addEventListener('click', kick);
+  });
+
+  // dream text reveals when it scrolls into view
+  const dream = document.getElementById('dream');
+  dream.querySelectorAll('.w').forEach((w, i) => w.style.transitionDelay = i * 70 + 'ms');
+  new IntersectionObserver(([en]) => en.isIntersecting && dream.classList.add('in'), { threshold: .4 }).observe(dream);
+})();
+</script>
+
+<script type="module">
+import * as THREE from 'three';
+import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+
+const canvas = document.getElementById('mountains');
+const wrap = canvas.parentElement;
+const bubble = document.getElementById('bubble');
+document.getElementById('fallback').remove();
+
+const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: true });
+renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
+renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.outputColorSpace = THREE.SRGBColorSpace;
+
+const scene = new THREE.Scene();
+const camera = new THREE.PerspectiveCamera(32, 1, 0.1, 100);
+camera.position.set(0, 4.2, 9.5);
+
+const controls = new OrbitControls(camera, canvas);
+controls.target.set(0, 1.1, 0);
+controls.enableZoom = false; controls.enablePan = false; controls.enableDamping = true;
+controls.minPolarAngle = 0.6; controls.maxPolarAngle = 1.35;
+controls.autoRotate = !matchMedia('(prefers-reduced-motion: reduce)').matches; controls.autoRotateSpeed = 0.8;
+
+scene.add(new THREE.HemisphereLight(0xfff6e4, 0xa9c49a, 1.4));
+const sun = new THREE.DirectionalLight(0xffe7c4, 2.4);
+sun.position.set(4, 8, 5); sun.castShadow = true; sun.shadow.mapSize.set(1024, 1024);
+Object.assign(sun.shadow.camera, { left: -5, right: 5, top: 5, bottom: -5 });
+scene.add(sun);
+
+/* wood-grain texture drawn on a canvas */
+function woodTexture(base, line) {
+  const c = document.createElement('canvas'); c.width = c.height = 256;
+  const g = c.getContext('2d'); g.fillStyle = base; g.fillRect(0, 0, 256, 256);
+  for (let i = 0; i < 70; i++) {
+    g.strokeStyle = line; g.globalAlpha = Math.random() * .25 + .05; g.lineWidth = Math.random() * 2 + .5;
+    g.beginPath(); const y = Math.random() * 256; g.moveTo(0, y);
+    for (let x = 0; x <= 256; x += 16) g.lineTo(x, y + Math.sin(x * .03 + i) * 6);
+    g.stroke();
+  }
+  const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.wrapS = t.wrapT = THREE.RepeatWrapping; return t;
+}
+const woodMat = new THREE.MeshStandardMaterial({ map: woodTexture('#c99a68', '#6e4a2a'), roughness: .75, flatShading: true });
+const snowMat = new THREE.MeshStandardMaterial({ color: 0xf6f1e6, roughness: .9, flatShading: true });
+const baseMat = new THREE.MeshStandardMaterial({ map: woodTexture('#a9c79a', '#6f8f60'), roughness: 1 });
+
+// ground disc
+const ground = new THREE.Mesh(new THREE.CylinderGeometry(3.6, 3.8, .25, 48), baseMat);
+ground.position.y = -.125; ground.receiveShadow = true; scene.add(ground);
+
+// low-poly paper/wood peaks
+const peaksDef = [
+  { x: 0, z: 0, h: 3.0, r: 1.25 }, { x: -1.7, z: .6, h: 2.0, r: 1.0 }, { x: 1.7, z: .3, h: 2.2, r: 1.0 },
+  { x: -.8, z: 1.6, h: 1.4, r: .8 }, { x: .9, z: 1.7, h: 1.5, r: .85 }, { x: .2, z: -1.6, h: 1.8, r: .9 },
+];
+const mountains = new THREE.Group(); scene.add(mountains);
+peaksDef.forEach((p, i) => {
+  const seg = 6 + (i % 2);
+  const body = new THREE.Mesh(new THREE.ConeGeometry(p.r, p.h, seg, 1), woodMat);
+  body.position.set(p.x, p.h / 2, p.z); body.rotation.y = i; body.castShadow = body.receiveShadow = true;
+  const capH = p.h * .3;
+  const cap = new THREE.Mesh(new THREE.ConeGeometry(p.r * .3 + .02, capH, seg, 1), snowMat);
+  cap.position.y = p.h / 2 - capH / 2 + .01; cap.castShadow = true;
+  body.add(cap); mountains.add(body);
+  p.mesh = body;
+});
+const big = peaksDef[0];
+const surfaceR = (p, y) => p.r * (1 - y / p.h);
+
+// spiral trail on the big peak
+const trailPts = [];
+for (let t = 0; t <= 1; t += .005) {
+  const y = t * big.h * .93, a = t * Math.PI * 5 + .6, r = surfaceR(big, y) + .03;
+  trailPts.push(new THREE.Vector3(Math.cos(a) * r, y, Math.sin(a) * r));
+}
+const curve = new THREE.CatmullRomCurve3(trailPts);
+const trailGeo = new THREE.BufferGeometry().setFromPoints(curve.getPoints(400));
+const trail = new THREE.Line(trailGeo, new THREE.LineDashedMaterial({ color: 0x4a3626, dashSize: .08, gapSize: .06 }));
+trail.computeLineDistances(); scene.add(trail);
+const doneTrail = new THREE.Line(new THREE.BufferGeometry(), new THREE.LineBasicMaterial({ color: 0xe07a3f }));
+scene.add(doneTrail);
+
+// flag + gear on top
+const top = new THREE.Group(); top.position.y = big.h; scene.add(top);
+const pole = new THREE.Mesh(new THREE.CylinderGeometry(.015, .015, .5), new THREE.MeshStandardMaterial({ color: 0x4a3626 }));
+pole.position.y = .25; top.add(pole);
+const flag = new THREE.Mesh(new THREE.PlaneGeometry(.3, .18), new THREE.MeshStandardMaterial({ color: 0xd9a441, side: THREE.DoubleSide }));
+flag.position.set(.16, .4, 0); top.add(flag);
+const gear = new THREE.Group(); gear.position.y = .75; top.add(gear);
+const gearMat = new THREE.MeshStandardMaterial({ map: woodTexture('#d2a676', '#7a5634'), roughness: .6 });
+gear.add(new THREE.Mesh(new THREE.TorusGeometry(.16, .05, 8, 24), gearMat));
+for (let i = 0; i < 8; i++) {
+  const tooth = new THREE.Mesh(new THREE.BoxGeometry(.06, .08, .08), gearMat);
+  const a = i / 8 * Math.PI * 2; tooth.position.set(Math.cos(a) * .23, Math.sin(a) * .23, 0); tooth.rotation.z = a; gear.add(tooth);
+}
+
+// the climber (that's you!)
+const me = new THREE.Group(); scene.add(me);
+const skin = new THREE.MeshStandardMaterial({ color: 0x2b2a26 }), jacket = new THREE.MeshStandardMaterial({ color: 0xe07a3f, flatShading: true });
+const head = new THREE.Mesh(new THREE.SphereGeometry(.06, 12, 10), skin); head.position.y = .2; me.add(head);
+const torso = new THREE.Mesh(new THREE.CapsuleGeometry(.05, .08, 4, 8), jacket); torso.position.y = .1; me.add(torso);
+const pack = new THREE.Mesh(new THREE.BoxGeometry(.07, .09, .05), woodMat); pack.position.set(0, .11, -.06); me.add(pack);
+me.traverse(o => o.castShadow = true);
+
+// compass checkpoints with little facts (edit these!)
+const facts = [
+  { t: .15, text: '🧭 Base camp: every adventure starts with one small step.' },
+  { t: .4,  text: '🧭 I love building things that feel alive.' },
+  { t: .65, text: '🧭 Curiosity is my favourite compass.' },
+  { t: .88, text: '🧭 Almost there… the view is worth it!' },
+];
+const compassMat = new THREE.MeshStandardMaterial({ color: 0xd8b07a, metalness: .3, roughness: .4, emissive: 0x3a2400 });
+const compasses = facts.map(f => {
+  const m = new THREE.Mesh(new THREE.CylinderGeometry(.09, .09, .03, 20), compassMat.clone());
+  const p = curve.getPointAt(f.t); m.position.copy(p).multiplyScalar(1.04); m.position.y = p.y;
+  m.lookAt(0, p.y, 0); m.rotateX(Math.PI / 2); m.userData = f; scene.add(m); return m;
+});
+
+// floating cloud puffs around the range
+const cloudMat = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 1, transparent: true, opacity: .9 });
+const puffs = [];
+for (let i = 0; i < 5; i++) {
+  const g = new THREE.Group();
+  for (let k = 0; k < 4; k++) { const s = new THREE.Mesh(new THREE.SphereGeometry(.22 + Math.random() * .15, 14, 12), cloudMat); s.position.set(k * .25 - .35, Math.random() * .1, Math.random() * .1); g.add(s); }
+  g.userData = { a: i / 5 * Math.PI * 2, r: 3 + Math.random() * .6, y: 1.6 + Math.random() * 1.4 };
+  scene.add(g); puffs.push(g);
+}
+
+/* ---------- climbing ---------- */
+let climb = 0, target = 0, celebrated = false;
+const altEl = document.getElementById('alt'), barEl = document.getElementById('barFill'), dreamEl = document.getElementById('dream');
+const climbMore = () => { target = target >= 1 ? 0 : Math.min(1, +(target + .2).toFixed(2)); if (target === 0) celebrated = false; };
+document.getElementById('climbBtn').addEventListener('click', climbMore);
+
+let bubbleTimer;
+function say(text) { bubble.textContent = text; bubble.classList.add('show'); clearTimeout(bubbleTimer); bubbleTimer = setTimeout(() => bubble.classList.remove('show'), 2800); }
+
+// tap vs drag
+const ray = new THREE.Raycaster(), ptr = new THREE.Vector2();
+let down = null;
+canvas.addEventListener('pointerdown', e => { down = { x: e.clientX, y: e.clientY }; document.getElementById('hint').style.opacity = 0; });
+canvas.addEventListener('pointerup', e => {
+  if (!down || Math.hypot(e.clientX - down.x, e.clientY - down.y) > 6) return;
+  const r = canvas.getBoundingClientRect();
+  ptr.set((e.clientX - r.left) / r.width * 2 - 1, -(e.clientY - r.top) / r.height * 2 + 1);
+  ray.setFromCamera(ptr, camera);
+  const hit = ray.intersectObjects(compasses)[0];
+  if (hit) { say(hit.object.userData.text); hit.object.userData.spin = 1; return; }
+  if (ray.intersectObject(gear, true)[0]) { gear.userData.boost = 1; say('⚙️ Whirr! The summit gear is spinning.'); return; }
+  climbMore();
+});
+canvas.addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); climbMore(); } });
+canvas.addEventListener('pointermove', e => {
+  const r = canvas.getBoundingClientRect();
+  ptr.set((e.clientX - r.left) / r.width * 2 - 1, -(e.clientY - r.top) / r.height * 2 + 1);
+  ray.setFromCamera(ptr, camera);
+  canvas.style.cursor = ray.intersectObjects([...compasses, gear], true).length ? 'pointer' : '';
+});
+
+function resize() {
+  const w = wrap.clientWidth, h = wrap.clientHeight;
+  renderer.setSize(w, h, false); camera.aspect = w / h; camera.updateProjectionMatrix();
+}
+new ResizeObserver(resize).observe(wrap); resize();
+
+const clock = new THREE.Clock();
+function tick() {
+  const dt = clock.getDelta(), t = clock.elapsedTime;
+  climb += (target - climb) * Math.min(1, dt * 2.2);
+
+  // climber position on the trail
+  const c = Math.max(0, Math.min(.999, climb));
+  const p = curve.getPointAt(c), ahead = curve.getPointAt(Math.min(1, c + .01));
+  me.position.copy(p); me.lookAt(ahead.x, p.y, ahead.z);
+  const walking = Math.abs(target - climb) > .002;
+  me.position.y += walking ? Math.abs(Math.sin(t * 14)) * .03 : 0;
+  if (c > .995 || target >= 1 && climb > .97) { me.position.copy(top.position); me.position.y -= .02; me.position.x -= .12; }
+
+  // highlight walked trail
+  const n = Math.max(2, Math.floor(climb * 400));
+  doneTrail.geometry.setFromPoints(curve.getPoints(400).slice(0, n));
+
+  // HUD
+  const meters = Math.round(climb * 8848);
+  altEl.textContent = meters.toLocaleString() + ' m'; barEl.style.width = climb * 100 + '%';
+  dreamEl.querySelectorAll('.peak').forEach(el => el.style.setProperty('--p', climb.toFixed(3)));
+
+  if (climb > .985 && !celebrated) { celebrated = true; flag.material.color.set(0xe74c3c); say('🏔️ Summit reached! Dream unlocked.'); confetti(); }
+  if (target === 0 && climb < .9) flag.material.color.set(0xd9a441);
+
+  flag.rotation.y = Math.sin(t * 4) * .3;
+  gear.userData.boost = Math.max(0, (gear.userData.boost || 0) - dt * .4);
+  gear.rotation.z -= dt * (1 + gear.userData.boost * 12);
+  gear.lookAt(camera.position.x, gear.getWorldPosition(new THREE.Vector3()).y, camera.position.z);
+  compasses.forEach((m, i) => {
+    m.material.emissiveIntensity = .4 + Math.sin(t * 3 + i) * .4;
+    if (m.userData.spin) { m.rotateY(dt * 12 * m.userData.spin); m.userData.spin = Math.max(0, m.userData.spin - dt * .7); }
+  });
+  puffs.forEach(g => { const u = g.userData; u.a += dt * .08; g.position.set(Math.cos(u.a) * u.r, u.y + Math.sin(t + u.a) * .08, Math.sin(u.a) * u.r); });
+
+  controls.update(); renderer.render(scene, camera);
+  requestAnimationFrame(tick);
+}
+tick();
+
+/* ---------- summit confetti ---------- */
+function confetti() {
+  const cv = document.getElementById('confetti'), g = cv.getContext('2d');
+  cv.width = innerWidth; cv.height = innerHeight;
+  const cols = ['#e07a3f', '#d9a441', '#a9c79a', '#c99a68', '#f6f1e6'];
+  const bits = Array.from({ length: 140 }, () => ({ x: innerWidth / 2, y: innerHeight * .55, vx: (Math.random() - .5) * 14, vy: -Math.random() * 14 - 4, r: Math.random() * 6 + 3, c: cols[Math.random() * 5 | 0], a: Math.random() * 6 }));
+  let f = 0;
+  (function step() {
+    g.clearRect(0, 0, cv.width, cv.height);
+    bits.forEach(b => { b.vy += .35; b.x += b.vx; b.y += b.vy; b.a += .2; g.save(); g.translate(b.x, b.y); g.rotate(b.a); g.fillStyle = b.c; g.fillRect(-b.r / 2, -b.r / 4, b.r, b.r / 2); g.restore(); });
+    if (++f < 160) requestAnimationFrame(step); else g.clearRect(0, 0, cv.width, cv.height);
+  })();
+}
+</script>
+</body>
+</html>
