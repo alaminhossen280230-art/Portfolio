@@ -1,0 +1,1004 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+<title>ALIF. — About Me</title>
+<meta name="theme-color" content="#f6f0e1" />
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link href="https://fonts.googleapis.com/css2?family=Great+Vibes&family=Lora:wght@500;600&display=swap" rel="stylesheet" />
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body { height: 100%; overflow: hidden; }
+  body {
+    height: 100dvh;
+    background:
+      radial-gradient(120% 60% at 50% 18%, #fbf7ec 0%, rgba(251,247,236,0) 70%),
+      linear-gradient(180deg, #f7f1e2 0%, #eef0dd 42%, #cfdec7 72%, #b4cbaa 100%);
+    color: #2e2b26; font-family: "Lora", Georgia, serif;
+    -webkit-tap-highlight-color: transparent; user-select: none; -webkit-user-select: none;
+  }
+  #stage { position: fixed; inset: 0; }
+  #stage canvas { display: block; width: 100%; height: 100%; touch-action: none; cursor: grab; }
+  #stage canvas.grabbing { cursor: grabbing; }
+  #stage canvas.pointing { cursor: pointer; }
+
+  .back {
+    position: fixed; z-index: 5; top: max(18px, env(safe-area-inset-top)); left: 14px;
+    width: 44px; height: 44px; display: grid; place-items: center; border-radius: 50%;
+    color: #2e2b26; text-decoration: none; transition: background .2s, transform .2s;
+  }
+  .back:hover { background: rgba(60, 50, 30, .07); }
+  .back:active { transform: scale(.9); }
+
+  .title {
+    position: fixed; z-index: 4; left: 50%; translate: -50% -50%; white-space: nowrap; pointer-events: none;
+    font-family: "Great Vibes", cursive; font-weight: 400; color: #2b2925; letter-spacing: .5px;
+    text-shadow: 0 2px 0 rgba(255,255,255,.6);
+  }
+  .title .spark { display: inline-block; font-family: system-ui, sans-serif; font-size: .38em; vertical-align: .9em; margin-left: .05em; }
+  .title .spark svg { width: 1.5em; height: 1.5em; animation: twinkle 2.6s ease-in-out infinite; }
+  .title .spark svg:nth-child(2) { width: .8em; height: .8em; margin-left: -.2em; vertical-align: 1.1em; animation-delay: -1.3s; }
+  @keyframes twinkle { 0%,100% { transform: scale(1) rotate(0); opacity: 1; } 50% { transform: scale(.7) rotate(25deg); opacity: .65; } }
+
+  .dream {
+    position: fixed; z-index: 4; left: 50%; translate: -50% -50%; width: 92%; text-align: center; pointer-events: none;
+    font-weight: 500; line-height: 1.18; color: #2f2d29; text-shadow: 0 1px 0 rgba(255,255,255,.5);
+  }
+  .dream .w { display: inline-block; }
+  .dream .hl { position: relative; }
+  .dream .hl::after {
+    content: ""; position: absolute; left: -2%; right: -2%; bottom: .06em; height: .14em; border-radius: 9px;
+    background: linear-gradient(90deg, #c99a5f, #e3b878); transform: scaleX(var(--fill, 0)); transform-origin: left;
+    transition: transform .6s ease;
+  }
+
+  .tag360 {
+    position: fixed; z-index: 4; pointer-events: none; font-family: system-ui, -apple-system, sans-serif;
+    font-weight: 500; color: #3c3a34; translate: 0 -50%; white-space: nowrap; opacity: .9;
+  }
+  @media (prefers-reduced-motion: reduce) { .title .spark svg { animation: none; } }
+</style>
+</head>
+<body>
+  <div id="stage"></div>
+
+  <a class="back" href="./index.html" aria-label="Back">
+    <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="m15 18-6-6 6-6"/></svg>
+  </a>
+
+  <h1 class="title" id="title">About Me<span class="spark" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="#2b2925" stroke-width="1.4" stroke-linejoin="round"><path d="M12 2c.6 5 2.5 7.4 8 10-5.5 2.6-7.4 5-8 10-.6-5-2.5-7.4-8-10 5.5-2.6 7.4-5 8-10Z"/></svg><svg viewBox="0 0 24 24" fill="none" stroke="#2b2925" stroke-width="2" stroke-linejoin="round"><path d="M12 2c.6 5 2.5 7.4 8 10-5.5 2.6-7.4 5-8 10-.6-5-2.5-7.4-8-10 5.5-2.6 7.4-5 8-10Z"/></svg></span></h1>
+
+  <p class="dream" id="dream" aria-label="My dream is to climb the mountains!"></p>
+  <div class="tag360" id="tag360" aria-hidden="true">360°</div>
+
+<script type="importmap">
+{ "imports": {
+  "three": "https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js",
+  "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"
+} }
+</script>
+<script type="module">
+import * as THREE from "three";
+import { RoomEnvironment } from "three/addons/environments/RoomEnvironment.js";
+
+/* ================= tuning ================= */
+const FEEL = {
+  PROP_SPEED: 7,        // propeller rad/s at rest
+  BOOST_DECAY: 1.4,     // how fast a tap boost wears off
+  SHIP_SPRING: 2.2,     // how hard the ship turns back to face you
+  SHIP_DAMP: 2.6,
+  CHAIN_K: 14,          // chain pendulum stiffness
+  CHAIN_DAMP: 1.6,
+  MTN_FRICTION: 2.2,    // spin slow-down for the mountains
+  MTN_AUTOSPIN: 0.12,   // idle spin rad/s
+  CLIMB_SPEED: 0.11,    // fraction of the trail per second
+};
+const reduceMotion = matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+/* ================= text ================= */
+const dreamEl = document.getElementById("dream");
+const words = ["My", "dream", "is", "to", "climb", "the", "mountains!"];
+words.forEach((w, i) => {
+  const s = document.createElement("span");
+  s.className = "w" + (w === "climb" || w === "mountains!" ? " hl" : "");
+  s.textContent = w;
+  dreamEl.appendChild(s);
+  dreamEl.appendChild(document.createTextNode(i === 3 ? " " : " "));
+  if (i === 4) dreamEl.appendChild(document.createElement("br"));
+});
+const highlights = [...dreamEl.querySelectorAll(".hl")];
+const setHighlight = (v) => highlights.forEach((h) => h.style.setProperty("--fill", v));
+
+/* ================= renderer ================= */
+const stage = document.getElementById("stage");
+const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true, powerPreference: "high-performance" });
+renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
+renderer.setClearColor(0x000000, 0);
+renderer.toneMapping = THREE.ACESFilmicToneMapping;
+renderer.toneMappingExposure = 1.05;
+renderer.shadowMap.enabled = true;
+renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+stage.appendChild(renderer.domElement);
+
+const scene = new THREE.Scene();
+const pmrem = new THREE.PMREMGenerator(renderer);
+scene.environment = pmrem.fromScene(new RoomEnvironment(), 0.04).texture;
+scene.environmentIntensity = 0.55;
+
+const camera = new THREE.PerspectiveCamera(30, 1, 0.1, 200);
+const FOV_T = Math.tan(THREE.MathUtils.degToRad(15));
+
+scene.add(new THREE.HemisphereLight(0xfff6e4, 0xc9c3e6, 1.15));
+const sun = new THREE.DirectionalLight(0xffefd6, 2.4);
+sun.position.set(-5, 10, 9);
+sun.castShadow = true;
+sun.shadow.mapSize.set(2048, 2048);
+Object.assign(sun.shadow.camera, { left: -9, right: 9, top: 10, bottom: -10, near: 1, far: 40 });
+sun.shadow.bias = -0.0006; sun.shadow.normalBias = 0.03; sun.shadow.radius = 4;
+scene.add(sun);
+const rim = new THREE.DirectionalLight(0xdfe9ff, 0.7);
+rim.position.set(6, 3, -6);
+scene.add(rim);
+
+/* ================= procedural textures ================= */
+function canvasTex(w, h, draw, repeat = [1, 1]) {
+  const c = document.createElement("canvas"); c.width = w; c.height = h;
+  draw(c.getContext("2d"), w, h);
+  const t = new THREE.CanvasTexture(c);
+  t.colorSpace = THREE.SRGBColorSpace; t.wrapS = t.wrapT = THREE.RepeatWrapping;
+  t.repeat.set(...repeat); t.anisotropy = 4;
+  return t;
+}
+const rnd = (() => { let s = 7; return () => (s = (s * 16807) % 2147483647) / 2147483647; })();
+
+function woodTex(base, dark, vertical = true) {
+  return canvasTex(512, 512, (g, w, h) => {
+    g.fillStyle = base; g.fillRect(0, 0, w, h);
+    for (let i = 0; i < 90; i++) {
+      const x0 = rnd() * w, amp = 4 + rnd() * 14, f = 0.004 + rnd() * 0.01, ph = rnd() * 6;
+      g.strokeStyle = dark; g.globalAlpha = 0.05 + rnd() * 0.16; g.lineWidth = 0.6 + rnd() * 2.4;
+      g.beginPath();
+      for (let y = 0; y <= h; y += 6) {
+        const x = x0 + Math.sin(y * f + ph) * amp + Math.sin(y * f * 3.1) * amp * 0.25;
+        vertical ? (y ? g.lineTo(x, y) : g.moveTo(x, y)) : (y ? g.lineTo(y, x) : g.moveTo(y, x));
+      }
+      g.stroke();
+    }
+    g.globalAlpha = 1;
+    const img = g.getImageData(0, 0, w, h);
+    for (let i = 0; i < img.data.length; i += 4) {
+      const n = (rnd() - 0.5) * 14; img.data[i] += n; img.data[i + 1] += n; img.data[i + 2] += n;
+    }
+    g.putImageData(img, 0, 0);
+  });
+}
+const paperTex = canvasTex(256, 256, (g, w, h) => {
+  g.fillStyle = "#f7f2e8"; g.fillRect(0, 0, w, h);
+  const img = g.getImageData(0, 0, w, h);
+  for (let i = 0; i < img.data.length; i += 4) { const n = (rnd() - 0.5) * 18; img.data[i] += n; img.data[i + 1] += n; img.data[i + 2] += n; }
+  g.putImageData(img, 0, 0);
+  g.strokeStyle = "rgba(120,100,70,.08)";
+  for (let i = 0; i < 40; i++) { g.beginPath(); g.moveTo(rnd() * w, rnd() * h); g.lineTo(rnd() * w, rnd() * h); g.stroke(); }
+}, [2, 1]);
+const compassTex = canvasTex(128, 128, (g, w) => {
+  const c = w / 2;
+  g.fillStyle = "#efe2c4"; g.beginPath(); g.arc(c, c, c, 0, 7); g.fill();
+  g.strokeStyle = "#6b4f2e"; g.lineWidth = 3; g.beginPath(); g.arc(c, c, c * 0.8, 0, 7); g.stroke();
+  g.fillStyle = "#6b4f2e";
+  for (let k = 0; k < 8; k++) {
+    const a = k * Math.PI / 4, L = k % 2 ? c * 0.45 : c * 0.75;
+    g.beginPath(); g.moveTo(c + Math.cos(a) * L, c + Math.sin(a) * L);
+    g.lineTo(c + Math.cos(a + 0.3) * c * 0.15, c + Math.sin(a + 0.3) * c * 0.15);
+    g.lineTo(c + Math.cos(a - 0.3) * c * 0.15, c + Math.sin(a - 0.3) * c * 0.15); g.fill();
+  }
+  g.fillStyle = "#b7463a"; g.beginPath(); g.moveTo(c, c - c * 0.75); g.lineTo(c + 8, c); g.lineTo(c - 8, c); g.fill();
+});
+const glowTex = canvasTex(64, 64, (g, w) => {
+  const gr = g.createRadialGradient(w / 2, w / 2, 0, w / 2, w / 2, w / 2);
+  gr.addColorStop(0, "rgba(255,230,170,1)"); gr.addColorStop(0.35, "rgba(255,210,130,.45)"); gr.addColorStop(1, "rgba(255,200,120,0)");
+  g.fillStyle = gr; g.fillRect(0, 0, w, w);
+});
+const shadowTex = canvasTex(128, 128, (g, w) => {
+  const gr = g.createRadialGradient(w / 2, w / 2, 0, w / 2, w / 2, w / 2);
+  gr.addColorStop(0, "rgba(60,80,50,.45)"); gr.addColorStop(1, "rgba(60,80,50,0)");
+  g.fillStyle = gr; g.fillRect(0, 0, w, w);
+});
+
+/* ================= materials ================= */
+const M = {
+  woodLight: new THREE.MeshStandardMaterial({ map: woodTex("#d2a670", "#7a5029"), roughness: 0.72, flatShading: true }),
+  wood: new THREE.MeshStandardMaterial({ map: woodTex("#c99a66", "#6e4724"), roughness: 0.7, flatShading: true }),
+  woodDark: new THREE.MeshStandardMaterial({ map: woodTex("#a8773f", "#4f3015"), roughness: 0.68, flatShading: true }),
+  paper: new THREE.MeshStandardMaterial({ map: paperTex, roughness: 0.9, flatShading: true }),
+  cream: new THREE.MeshStandardMaterial({ color: "#f3ede2", roughness: 0.6, flatShading: true }),
+  snow: new THREE.MeshStandardMaterial({ color: "#f6f1e8", roughness: 0.85, flatShading: true }),
+  brass: new THREE.MeshStandardMaterial({ color: "#c9a165", metalness: 0.75, roughness: 0.32 }),
+  iron: new THREE.MeshStandardMaterial({ color: "#6d6256", metalness: 0.8, roughness: 0.4 }),
+  glass: new THREE.MeshStandardMaterial({ color: "#9cc7d6", roughness: 0.1, metalness: 0.1, emissive: "#4c7d8c", emissiveIntensity: 0.25 }),
+  glow: new THREE.MeshStandardMaterial({ color: "#ffe3a3", emissive: "#ffc766", emissiveIntensity: 1.6, roughness: 0.4 }),
+  dark: new THREE.MeshStandardMaterial({ color: "#4a3420", roughness: 0.8 }),
+  dot: new THREE.MeshBasicMaterial({ color: "#3e2c1b" }),
+  edge: new THREE.LineBasicMaterial({ color: "#6b4c2d", transparent: true, opacity: 0.32 }),
+  edgeSoft: new THREE.LineBasicMaterial({ color: "#8b7b66", transparent: true, opacity: 0.35 }),
+};
+
+/* ================= helpers ================= */
+const V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z);
+function mesh(geo, mat, pos, parent, edges) {
+  const m = new THREE.Mesh(geo, mat);
+  if (pos) m.position.set(...pos);
+  m.castShadow = true; m.receiveShadow = true;
+  if (edges) m.add(new THREE.LineSegments(new THREE.EdgesGeometry(geo, 25), edges));
+  parent && parent.add(m);
+  return m;
+}
+function gearGeo(R, teeth, thick, holeR = R * 0.32) {
+  const s = new THREE.Shape(), rin = R * 0.8, step = Math.PI * 2 / teeth;
+  for (let i = 0; i < teeth; i++) {
+    const a = i * step;
+    const pts = [[rin, a], [R, a + step * 0.18], [R, a + step * 0.48], [rin, a + step * 0.66]];
+    pts.forEach(([r, b], j) => { const x = Math.cos(b) * r, y = Math.sin(b) * r; i === 0 && j === 0 ? s.moveTo(x, y) : s.lineTo(x, y); });
+  }
+  s.closePath();
+  s.holes.push(new THREE.Path().absarc(0, 0, holeR, 0, Math.PI * 2, true));
+  for (let k = 0; k < 4; k++) { // spoke windows
+    const a = k * Math.PI / 2 + Math.PI / 4, r = (rin + holeR) / 2;
+    s.holes.push(new THREE.Path().absarc(Math.cos(a) * r, Math.sin(a) * r, (rin - holeR) * 0.28, 0, Math.PI * 2, true));
+  }
+  const g = new THREE.ExtrudeGeometry(s, { depth: thick, bevelEnabled: true, bevelThickness: thick * 0.25, bevelSize: thick * 0.25, bevelSegments: 1, curveSegments: 10 });
+  g.translate(0, 0, -thick / 2);
+  return g;
+}
+function gear(R, teeth, mat, pos, parent, speed) {
+  const m = mesh(gearGeo(R, teeth, R * 0.22), mat, pos, parent);
+  m.userData.spin = speed;
+  spinners.push(m);
+  return m;
+}
+function propeller(blades, len, mat, parent) {
+  const g = new THREE.Group();
+  mesh(new THREE.CylinderGeometry(0.09, 0.11, 0.16, 12), M.woodDark, [0, 0, 0], g);
+  mesh(new THREE.SphereGeometry(0.08, 12, 8), M.cream, [0, 0.1, 0], g);
+  const bladeGeo = new THREE.SphereGeometry(1, 16, 6); bladeGeo.scale(len / 2, 0.025, len * 0.11); bladeGeo.translate(len / 2 + 0.05, 0, 0);
+  for (let i = 0; i < blades; i++) {
+    const arm = new THREE.Group(); arm.rotation.y = i * Math.PI * 2 / blades; g.add(arm);
+    const b = mesh(bladeGeo, mat, null, arm, M.edge); b.rotation.x = 0.32;
+  }
+  parent && parent.add(g);
+  return g;
+}
+const spinners = [];
+
+/* ================= the airship ================= */
+const shipRoot = new THREE.Group(); scene.add(shipRoot);
+const shipTilt = new THREE.Group(); shipRoot.add(shipTilt);
+const ship = new THREE.Group(); ship.scale.setScalar(1.1); shipTilt.add(ship);
+shipRoot.userData.kind = "ship";
+
+// envelope
+const A = 2.3, B = 1.0, C = 1.0;
+const envGeo = new THREE.SphereGeometry(1, 14, 9); envGeo.scale(A, B, C);
+mesh(envGeo, M.paper, [0, 0, 0], ship, M.edgeSoft);
+// panel bands (paper seams)
+for (const x of [-1.5, -0.4, 0.7, 1.7]) {
+  const r = Math.sqrt(1 - (x / A) ** 2);
+  const band = mesh(new THREE.TorusGeometry(r * 1.0, 0.022, 4, 14), M.cream, [x, 0, 0], ship);
+  band.rotation.y = Math.PI / 2;
+}
+function onEnvelope(obj, x, y, lift = 0.02) {
+  const z = Math.sqrt(Math.max(0, 1 - (x / A) ** 2 - (y / B) ** 2)) * C;
+  const n = V(x / (A * A), y / (B * B), z / (C * C)).normalize();
+  const p = V(x, y, z).multiplyScalar(0.985).addScaledVector(n, lift);
+  obj.position.copy(p); obj.lookAt(p.clone().add(n));
+  ship.add(obj); return obj;
+}
+// window
+{
+  const w = new THREE.Group();
+  mesh(new THREE.BoxGeometry(0.62, 0.44, 0.06), M.wood, [0, 0, 0], w, M.edge);
+  mesh(new THREE.BoxGeometry(0.5, 0.33, 0.04), M.glass, [0, 0, 0.025], w);
+  mesh(new THREE.BoxGeometry(0.035, 0.33, 0.05), M.woodLight, [0, 0, 0.04], w);
+  mesh(new THREE.BoxGeometry(0.5, 0.035, 0.05), M.woodLight, [0, 0, 0.04], w);
+  mesh(new THREE.BoxGeometry(0.72, 0.06, 0.12), M.woodDark, [0, -0.25, 0.04], w);
+  onEnvelope(w, 0.05, 0.38, 0.03);
+}
+// big porthole
+{
+  const p = new THREE.Group();
+  mesh(new THREE.TorusGeometry(0.17, 0.045, 8, 20), M.brass, [0, 0, 0], p);
+  mesh(new THREE.CircleGeometry(0.16, 20), M.glass, [0, 0, -0.01], p);
+  onEnvelope(p, 0.75, -0.45, 0.03);
+}
+// gears on the envelope
+const gearPlate = new THREE.Group();
+mesh(new THREE.BoxGeometry(1.0, 0.75, 0.05), M.woodLight, [0, 0, -0.03], gearPlate, M.edge);
+const envGearA = gear(0.3, 12, M.wood, [-0.12, -0.02, 0.06], gearPlate, 0.8);
+const envGearB = gear(0.18, 9, M.woodDark, [0.3, 0.17, 0.08], gearPlate, -1.33);
+gear(0.12, 8, M.brass, [0.34, -0.2, 0.08], gearPlate, 2);
+// little gauge
+mesh(new THREE.BoxGeometry(0.22, 0.16, 0.05), M.cream, [0.32, 0.36, 0.05], gearPlate, M.edge);
+onEnvelope(gearPlate, 1.15, 0.22, 0.05);
+
+// nose and tail
+const nose = mesh(new THREE.CylinderGeometry(0.14, 0.42, 0.32, 10), M.wood, [-2.38, 0, 0], ship, M.edge); nose.rotation.z = Math.PI / 2;
+mesh(new THREE.TorusGeometry(0.42, 0.04, 6, 14), M.woodDark, [-2.27, 0, 0], ship).rotation.y = Math.PI / 2;
+const spike = mesh(new THREE.ConeGeometry(0.11, 0.62, 10), M.woodDark, [-2.84, 0, 0], ship); spike.rotation.z = Math.PI / 2;
+const tail = mesh(new THREE.CylinderGeometry(0.13, 0.4, 0.55, 10), M.wood, [2.45, 0, 0], ship, M.edge); tail.rotation.z = -Math.PI / 2;
+const rearPropMount = new THREE.Group(); rearPropMount.position.set(2.78, 0, 0); rearPropMount.rotation.z = -Math.PI / 2; ship.add(rearPropMount);
+const rearProp = propeller(3, 0.62, M.woodLight, rearPropMount);
+function finGeo(w, h, sweep) {
+  const s = new THREE.Shape(); s.moveTo(0, 0); s.lineTo(w, 0); s.lineTo(w + sweep, h); s.lineTo(w + sweep - 0.35, h); s.closePath();
+  const g = new THREE.ExtrudeGeometry(s, { depth: 0.05, bevelEnabled: true, bevelSize: 0.015, bevelThickness: 0.015, bevelSegments: 1 });
+  g.translate(0, 0, -0.025); return g;
+}
+const finV = mesh(finGeo(0.95, 1.05, 0.5), M.woodLight, [1.45, 0.72, 0], ship, M.edge);
+for (const s of [-1, 1]) {
+  const fh = mesh(finGeo(0.8, 0.75, 0.35), M.woodLight, [1.6, -0.05, 0.35 * s], ship, M.edge);
+  fh.rotation.x = s * Math.PI / 2;
+}
+// fin ribs
+for (const x of [0.35, 0.7]) mesh(new THREE.BoxGeometry(0.03, 0.9, 0.08), M.woodDark, [1.45 + x + 0.2, 1.2, 0], ship).rotation.z = -0.4;
+
+// mast + top propeller
+mesh(new THREE.CylinderGeometry(0.07, 0.1, 0.55, 10), M.woodDark, [-0.35, 1.18, 0], ship);
+mesh(new THREE.CylinderGeometry(0.2, 0.26, 0.12, 12), M.wood, [-0.35, 0.98, 0], ship, M.edge);
+const topPropMount = new THREE.Group(); topPropMount.position.set(-0.35, 1.48, 0); ship.add(topPropMount);
+const topProp = propeller(4, 0.95, M.woodLight, topPropMount);
+
+// side wings: hinged wooden feathers driven by working crank wheels and rods
+const wings = [], wingMechanisms = [];
+function placeRod(rod, a, b) {
+  const direction = b.clone().sub(a);
+  rod.position.copy(a).add(b).multiplyScalar(0.5);
+  rod.scale.y = direction.length();
+  rod.quaternion.setFromUnitVectors(V(0, 1, 0), direction.normalize());
+}
+for (const s of [-1, 1]) {
+  const pivot = new THREE.Group(); pivot.position.set(-0.75, -0.55, 0.62 * s); ship.add(pivot);
+  const wg = new THREE.Shape(); wg.moveTo(0, 0); wg.lineTo(0.9, 0); wg.lineTo(0.55, 0.85 * s); wg.lineTo(0.05, 0.7 * s); wg.closePath();
+  const geo = new THREE.ExtrudeGeometry(wg, { depth: 0.04, bevelEnabled: false }); geo.rotateX(Math.PI / 2);
+  mesh(geo, M.cream, [-0.4, 0, 0], pivot, M.edge);
+  for (const t of [0.25, 0.55]) mesh(new THREE.BoxGeometry(0.03, 0.035, 0.78), M.woodDark, [-0.4 + t + 0.05, 0.02, 0.38 * s], pivot);
+  // Brass hinge barrel, wooden crank and a real connecting rod.
+  const hinge = mesh(new THREE.CylinderGeometry(0.055, 0.055, 0.52, 12), M.brass, [-0.38, 0, 0], pivot);
+  hinge.rotation.z = Math.PI / 2;
+  for (const x of [-0.58, -0.18]) mesh(new THREE.SphereGeometry(0.065, 10, 8), M.woodDark, [x, 0, 0], pivot);
+  const crank = mesh(gearGeo(0.17, 10, 0.055, 0.045), M.woodDark, [-0.38, -0.68, 0.68 * s], ship, M.edge);
+  mesh(new THREE.CylinderGeometry(0.035, 0.035, 0.12, 10), M.brass, [0, 0, 0.07], crank).rotation.x = Math.PI / 2;
+  const rod = mesh(new THREE.CylinderGeometry(0.022, 0.022, 1, 8), M.brass, null, ship);
+  const jointA = mesh(new THREE.SphereGeometry(0.047, 10, 8), M.iron, null, ship);
+  const jointB = mesh(new THREE.SphereGeometry(0.047, 10, 8), M.iron, null, ship);
+  pivot.userData.side = s; wings.push(pivot);
+  wingMechanisms.push({ pivot, crank, rod, jointA, jointB, side: s });
+}
+// lanterns hanging off the envelope
+const glows = [];
+function lantern(parent, pos, size = 0.07) {
+  const g = new THREE.Group(); g.position.set(...pos); parent.add(g);
+  mesh(new THREE.CylinderGeometry(0.006, 0.006, 0.25, 4), M.iron, [0, 0.12, 0], g);
+  mesh(new THREE.SphereGeometry(size, 12, 10), M.glow, [0, -0.02, 0], g);
+  mesh(new THREE.CylinderGeometry(size * 0.6, size * 0.8, 0.04, 8), M.brass, [0, size * 0.75, 0], g);
+  const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: glowTex, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending }));
+  sp.scale.setScalar(size * 7); sp.position.y = -0.02; g.add(sp); glows.push(sp);
+  return g;
+}
+lantern(ship, [1.9, -0.75, 0.35], 0.075);
+lantern(ship, [-1.55, -0.7, 0.45], 0.06);
+
+/* gondola */
+const gond = new THREE.Group(); gond.position.set(0.1, -1.95, 0); ship.add(gond);
+const hullBottom = (x) => -0.4 + 0.62 * Math.max(0, (-x - 0.55) / 1.15) ** 2 + 0.5 * Math.max(0, (x - 0.65) / 0.85) ** 2;
+const hullTop = (x) => 0.3 + 0.2 * Math.max(0, (-x - 0.95) / 0.75) ** 2 + 0.06 * Math.max(0, (x - 1.0) / 0.5) ** 2;
+const HULL_Z = 0.55;
+const hullWidth = (x, y) => (1 - 0.6 * Math.pow(Math.min(1, Math.abs(x + 0.1) / 1.75), 2.3)) * (0.62 + 0.38 * THREE.MathUtils.clamp((y + 0.4) / 0.7, 0, 1));
+{
+  const s = new THREE.Shape(), N = 22, x0 = -1.7, x1 = 1.5;
+  for (let i = 0; i <= N; i++) { const x = x0 + (x1 - x0) * i / N; i ? s.lineTo(x, hullTop(x)) : s.moveTo(x, hullTop(x)); }
+  for (let i = N; i >= 0; i--) { const x = x0 + (x1 - x0) * i / N; s.lineTo(x, hullBottom(x)); }
+  const g = new THREE.ExtrudeGeometry(s, { depth: HULL_Z * 2, steps: 4, bevelEnabled: true, bevelThickness: 0.06, bevelSize: 0.05, bevelSegments: 2, curveSegments: 4 });
+  g.translate(0, 0, -HULL_Z);
+  const p = g.attributes.position;
+  for (let i = 0; i < p.count; i++) p.setZ(i, p.getZ(i) * hullWidth(p.getX(i), p.getY(i)));
+  g.computeVertexNormals();
+  mesh(g, M.wood, [0, 0, 0], gond, M.edge);
+  // plank lines
+  for (const y of [-0.12, 0.08]) {
+    const pts = [];
+    for (let i = 0; i <= 30; i++) { const x = -1.55 + 2.95 * i / 30; if (y > hullBottom(x) + 0.03 && y < hullTop(x)) pts.push(V(x, y, (HULL_Z + 0.06) * hullWidth(x, y) + 0.005)); }
+    if (pts.length > 1) gond.add(new THREE.Line(new THREE.BufferGeometry().setFromPoints(pts), M.edge));
+  }
+  // deck + rail
+  mesh(new THREE.BoxGeometry(2.9, 0.06, 0.9), M.woodDark, [-0.05, 0.3, 0], gond);
+  for (const z of [-0.47, 0.47]) mesh(new THREE.BoxGeometry(2.8, 0.05, 0.05), M.woodDark, [-0.1, 0.48, z], gond);
+  for (let i = 0; i < 8; i++) for (const z of [-0.47, 0.47]) mesh(new THREE.CylinderGeometry(0.018, 0.018, 0.18, 5), M.woodDark, [-1.4 + i * 0.38, 0.39, z], gond);
+  // portholes on hull
+  for (const x of [-0.55, 0.85]) {
+    const y = 0.02, z = (HULL_Z + 0.06) * hullWidth(x, y) + 0.02;
+    mesh(new THREE.TorusGeometry(0.1, 0.03, 8, 16), M.brass, [x, y, z], gond);
+    mesh(new THREE.CircleGeometry(0.09, 16), M.glass, [x, y, z - 0.005], gond);
+  }
+}
+// cabin
+mesh(new THREE.BoxGeometry(0.95, 0.68, 0.72), M.woodLight, [0.45, 0.66, 0], gond, M.edge);
+{
+  const roof = new THREE.CylinderGeometry(0.5, 0.5, 0.82, 3, 1); roof.rotateX(Math.PI / 2); roof.rotateZ(Math.PI / 2);
+  const r = mesh(roof, M.woodDark, [0.45, 1.12, 0], gond, M.edge); r.scale.set(1.15, 0.55, 1);
+  const door = new THREE.Shape(); door.moveTo(-0.12, 0); door.lineTo(0.12, 0); door.lineTo(0.12, 0.28); door.absarc(0, 0.28, 0.12, 0, Math.PI, false); door.closePath();
+  mesh(new THREE.ExtrudeGeometry(door, { depth: 0.03, bevelEnabled: false }), M.woodDark, [0.6, 0.34, 0.36], gond, M.edge);
+  mesh(new THREE.SphereGeometry(0.02, 6, 6), M.brass, [0.68, 0.5, 0.4], gond);
+  mesh(new THREE.BoxGeometry(0.2, 0.18, 0.03), M.glass, [0.22, 0.74, 0.365], gond);
+  mesh(new THREE.BoxGeometry(0.26, 0.24, 0.02), M.wood, [0.22, 0.74, 0.355], gond);
+}
+// chimney
+mesh(new THREE.CylinderGeometry(0.11, 0.13, 0.6, 12), M.woodDark, [0.85, 1.42, -0.12], gond, M.edge);
+mesh(new THREE.CylinderGeometry(0.16, 0.12, 0.1, 12), M.brass, [0.85, 1.75, -0.12], gond);
+const chimneyTop = V(0.85, 1.82, -0.12);
+// dome
+mesh(new THREE.SphereGeometry(0.34, 12, 8, 0, Math.PI * 2, 0, Math.PI / 2), M.cream, [-0.6, 0.33, 0], gond, M.edgeSoft);
+mesh(new THREE.TorusGeometry(0.34, 0.03, 6, 16), M.brass, [-0.6, 0.34, 0], gond).rotation.x = Math.PI / 2;
+// central column to envelope
+mesh(new THREE.CylinderGeometry(0.12, 0.15, 1.2, 10), M.woodDark, [-0.45, 1.0, 0], gond, M.edge);
+// ropes
+for (const [x, z] of [[-1.3, 0.4], [-1.3, -0.4], [1.2, 0.4], [1.2, -0.4]]) {
+  const a = V(x, 0.45, z), b = V(x * 0.85 - 0.1, 1.45, z * 1.4);
+  const len = a.distanceTo(b);
+  const r = mesh(new THREE.CylinderGeometry(0.012, 0.012, len, 4), M.iron, null, gond);
+  r.position.copy(a).add(b).multiplyScalar(0.5); r.lookAt(b); r.rotateX(Math.PI / 2);
+}
+// gondola gears + side propeller
+gear(0.24, 11, M.wood, [1.15, 0.6, 0.42], gond, 1.1);
+gear(0.15, 8, M.brass, [1.42, 0.38, 0.45], gond, -1.75);
+gear(0.12, 8, M.woodDark, [1.0, 0.3, 0.47], gond, -2.2);
+const sideMount = new THREE.Group(); sideMount.position.set(1.62, 0.25, 0.3); sideMount.rotation.z = -Math.PI / 2; gond.add(sideMount);
+mesh(new THREE.CylinderGeometry(0.03, 0.03, 0.3, 6), M.iron, [0, -0.15, 0], sideMount);
+const sideProp = propeller(3, 0.5, M.woodLight, sideMount);
+// oars / little wings on the gondola
+const oars = [];
+for (const [x, s] of [[-1.25, 1], [0.95, 1]]) {
+  const p = new THREE.Group(); p.position.set(x, 0.05, 0.5 * s); gond.add(p);
+  mesh(new THREE.BoxGeometry(0.55, 0.03, 0.3), M.cream, [-0.25, 0, 0.12], p, M.edge).rotation.y = 0.5;
+  oars.push(p);
+}
+
+/* chains with charms (real pendulums) */
+const linkGeo = new THREE.TorusGeometry(0.028, 0.008, 5, 10);
+function charmMesh(kind) {
+  const g = new THREE.Group();
+  if (kind === "star") {
+    const s = new THREE.Shape();
+    for (let i = 0; i < 10; i++) { const r = i % 2 ? 0.06 : 0.14, a = i * Math.PI / 5 + Math.PI / 2; i ? s.lineTo(Math.cos(a) * r, Math.sin(a) * r) : s.moveTo(Math.cos(a) * r, Math.sin(a) * r); }
+    s.closePath();
+    const geo = new THREE.ExtrudeGeometry(s, { depth: 0.04, bevelEnabled: true, bevelSize: 0.012, bevelThickness: 0.012, bevelSegments: 1 }); geo.translate(0, -0.12, -0.02);
+    mesh(geo, M.brass, null, g);
+  } else if (kind === "ring") {
+    mesh(new THREE.TorusGeometry(0.1, 0.03, 10, 22), M.glow, [0, -0.1, 0], g);
+    const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: glowTex, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending }));
+    sp.scale.setScalar(0.65); sp.position.y = -0.1; g.add(sp); glows.push(sp);
+  } else if (kind === "moon") {
+    const s = new THREE.Shape(); s.absarc(0, 0, 0.12, 0, Math.PI * 2, false);
+    s.holes.push(new THREE.Path().absarc(0.06, 0.035, 0.1, 0, Math.PI * 2, true));
+    const geo = new THREE.ExtrudeGeometry(s, { depth: 0.04, bevelEnabled: true, bevelSize: 0.01, bevelThickness: 0.01, bevelSegments: 1 }); geo.translate(0, -0.12, -0.02);
+    mesh(geo, M.woodLight, null, g);
+  } else if (kind === "key") {
+    mesh(new THREE.TorusGeometry(0.05, 0.018, 6, 14), M.brass, [0, -0.06, 0], g);
+    mesh(new THREE.BoxGeometry(0.03, 0.2, 0.03), M.brass, [0, -0.2, 0], g);
+    mesh(new THREE.BoxGeometry(0.07, 0.025, 0.03), M.brass, [0.03, -0.27, 0], g);
+  } else {
+    mesh(new THREE.SphereGeometry(0.07, 12, 10), M.glow, [0, -0.08, 0], g);
+    const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: glowTex, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending }));
+    sp.scale.setScalar(0.55); sp.position.y = -0.08; g.add(sp); glows.push(sp);
+  }
+  return g;
+}
+const chains = [];
+[[-1.2, 0.75, "key", 0.25], [-0.55, 1.55, "ring", 0.2], [0.25, 1.75, "moon", 0.15], [0.95, 1.35, "ring", 0.25], [1.3, 0.85, "star", 0.3]].forEach(([x, len, kind, z]) => {
+  const pivot = new THREE.Group(); pivot.position.set(x, hullBottom(x) + 0.02, z); gond.add(pivot);
+  const n = Math.round(len / 0.05);
+  const inst = new THREE.InstancedMesh(linkGeo, M.iron, n);
+  const o = new THREE.Object3D();
+  for (let i = 0; i < n; i++) { o.position.set(0, -i * 0.05, 0); o.rotation.set(Math.PI / 2 * 0, i % 2 ? Math.PI / 2 : 0, Math.PI / 2); o.updateMatrix(); inst.setMatrixAt(i, o.matrix); }
+  inst.castShadow = true; pivot.add(inst);
+  const ch = charmMesh(kind); ch.position.y = -len; pivot.add(ch);
+  chains.push({ pivot, charm: ch, ax: 0, az: 0, vx: 0, vz: 0, len, k: FEEL.CHAIN_K / Math.sqrt(len) });
+});
+
+/* steam puffs */
+const puffGeo = new THREE.IcosahedronGeometry(1, 2);
+const puffs = [...Array(14)].map(() => {
+  const m = new THREE.Mesh(puffGeo, new THREE.MeshStandardMaterial({ color: "#ffffff", roughness: 1, transparent: true, opacity: 0, depthWrite: false }));
+  m.visible = false; gond.add(m); return { m, life: 0, v: V() };
+});
+let puffTimer = 0;
+function emitPuff(strength = 1) {
+  const p = puffs.find((q) => q.life <= 0); if (!p) return;
+  p.life = 1; p.m.visible = true; p.m.position.copy(chimneyTop);
+  p.v.set(0.15 + rnd() * 0.15, 0.45 + rnd() * 0.3, (rnd() - 0.5) * 0.2).multiplyScalar(strength);
+  p.m.scale.setScalar(0.06);
+}
+
+ship.traverse((o) => { if (o.isMesh) { o.castShadow = true; } });
+
+/* ================= floating friends ================= */
+const extras = [];
+function addExtra(group, base, bobAmp, bobSpeed) {
+  group.userData = { kind: "extra", base, bobAmp, bobSpeed, phase: rnd() * 6, spin: 0, hop: 0 };
+  group.position.copy(base); scene.add(group); extras.push(group);
+}
+function miniBalloon(color) {
+  const g = new THREE.Group();
+  const env = new THREE.SphereGeometry(0.24, 10, 8); env.scale(1, 1.12, 1);
+  mesh(env, new THREE.MeshStandardMaterial({ color, roughness: 0.8, flatShading: true }), [0, 0.2, 0], g, M.edgeSoft);
+  mesh(new THREE.CylinderGeometry(0.09, 0.07, 0.11, 8), M.wood, [0, -0.25, 0], g, M.edge);
+  for (const a of [0, 2.1, 4.2]) { const r = mesh(new THREE.CylinderGeometry(0.006, 0.006, 0.28, 3), M.iron, [Math.cos(a) * 0.08, -0.07, Math.sin(a) * 0.08], g); r.rotation.z = Math.cos(a) * 0.25; }
+  mesh(new THREE.SphereGeometry(0.03, 6, 6), M.woodLight, [0.0, -0.17, 0.03], g);
+  return g;
+}
+function parachute() {
+  const g = new THREE.Group();
+  mesh(new THREE.SphereGeometry(0.22, 10, 5, 0, Math.PI * 2, 0, Math.PI / 2), M.cream, [0, 0.12, 0], g, M.edgeSoft);
+  for (const a of [0, 1.57, 3.14, 4.71]) { const r = mesh(new THREE.CylinderGeometry(0.005, 0.005, 0.32, 3), M.iron, [Math.cos(a) * 0.1, -0.03, Math.sin(a) * 0.1], g); r.rotation.z = Math.cos(a) * 0.5; r.rotation.x = -Math.sin(a) * 0.5; }
+  mesh(new THREE.BoxGeometry(0.16, 0.13, 0.16), M.wood, [0, -0.22, 0], g, M.edge);
+  return g;
+}
+function planet() {
+  const g = new THREE.Group();
+  mesh(new THREE.SphereGeometry(0.13, 16, 12), new THREE.MeshStandardMaterial({ color: "#d8c9e8", roughness: 0.6 }), [0, 0, 0], g);
+  const r = mesh(new THREE.TorusGeometry(0.22, 0.02, 6, 30), M.woodLight, [0, 0, 0], g); r.rotation.x = 1.25; r.rotation.y = 0.3;
+  return g;
+}
+addExtra(miniBalloon("#f2ece2"), V(-3.05, 1.9, 0.6), 0.12, 0.9);
+addExtra(parachute(), V(3.2, 2.55, 0.4), 0.1, 1.1);
+addExtra(planet(), V(-2.35, 4.75, -0.5), 0.08, 0.7);
+addExtra(miniBalloon("#e9dcc8"), V(3.45, 5.2, -1.5), 0.1, 0.8);
+
+/* ================= clouds ================= */
+const cloudMat = new THREE.MeshPhysicalMaterial({
+  color: "#fbfaff", roughness: 0.95, sheen: 1, sheenColor: new THREE.Color("#d7dcff"), sheenRoughness: 0.6,
+  iridescence: 0.9, iridescenceIOR: 1.35, iridescenceThicknessRange: [180, 520],
+  emissive: "#f3eefa", emissiveIntensity: 0.42,
+});
+const puffBall = new THREE.IcosahedronGeometry(1, 5);
+const clouds = [];
+function cloud(x, y, z, scale, balls) {
+  const g = new THREE.Group(); g.position.set(x, y, z); g.scale.setScalar(scale);
+  for (const [bx, by, bz, r] of balls) { const m = mesh(puffBall, cloudMat, [bx, by, bz], g); m.scale.setScalar(r); m.castShadow = false; }
+  g.userData = { kind: "cloud", base: g.position.clone(), squash: 0, sv: 0, phase: rnd() * 6, s: scale };
+  scene.add(g); clouds.push(g); return g;
+}
+const bigPuff = [[0, 0, 0, 1], [-0.95, -0.25, 0.1, 0.72], [0.95, -0.2, 0.05, 0.78], [0.4, 0.55, -0.1, 0.72], [-0.5, 0.45, -0.15, 0.6], [1.7, -0.45, 0, 0.5], [-1.65, -0.5, 0.1, 0.48]];
+cloud(-2.6, 0.3, -0.6, 0.95, bigPuff);
+cloud(2.7, 0.2, -0.5, 1.0, bigPuff);
+cloud(0.1, 0.65, -1.4, 0.85, bigPuff);
+cloud(-2.9, -0.8, 0.6, 0.85, [[0, 0, 0, 1], [1.0, -0.15, 0, 0.75], [-0.9, -0.2, 0, 0.7], [0.3, 0.55, 0, 0.7]]);
+cloud(2.95, -0.75, 0.7, 0.95, [[0, 0, 0, 1], [-1.0, -0.15, 0.1, 0.75], [0.9, -0.25, 0, 0.7], [-0.3, 0.6, 0, 0.72]]);
+cloud(0.2, -0.35, 0.9, 0.7, [[0, 0, 0, 1], [-1.05, -0.1, 0, 0.8], [1.05, -0.12, 0, 0.82], [0.45, 0.5, 0, 0.7], [-0.5, 0.45, 0, 0.62]]);
+cloud(-6.3, 0.3, -0.4, 1.1, bigPuff); cloud(6.4, 0.2, -0.4, 1.1, bigPuff); // wide screens
+clouds.forEach((c) => c.traverse((o) => o.isMesh && (o.receiveShadow = true)));
+
+/* ================= wooden mountains ================= */
+const mtnRoot = new THREE.Group(); scene.add(mtnRoot);
+const mtn = new THREE.Group(); mtnRoot.add(mtn);
+mtnRoot.userData.kind = "mtn";
+const COS30 = Math.cos(Math.PI / 6);
+const PEAKS = [
+  { x: 0, z: -0.35, R: 1.55, h: 3.25, rot: 0.0, mat: M.wood, trail: { a0: -1.3, turns: 0.85 } },
+  { x: -2.15, z: 0.0, R: 1.25, h: 2.45, rot: 0.3, mat: M.woodLight, trail: { a0: 0.4, turns: 0.6 } },
+  { x: 2.2, z: -0.1, R: 1.28, h: 2.6, rot: -0.25, mat: M.woodLight, trail: { a0: -0.6, turns: 0.6 } },
+  { x: -1.05, z: 1.05, R: 1.08, h: 1.8, rot: 0.5, mat: M.woodLight, trail: { a0: 0.9, turns: 0.5 } },
+  { x: 1.1, z: 0.95, R: 1.15, h: 2.0, rot: 0.15, mat: M.wood, trail: { a0: -0.4, turns: 0.55 } },
+];
+// point on the hexagonal surface of a peak, in mountain-group space
+function surfacePoint(p, angle, y, lift = 0.015) {
+  const rAt = p.R * (1 - y / p.h);
+  const local = angle - p.rot;
+  const seg = Math.PI / 3, mid = Math.floor(local / seg) * seg + seg / 2;
+  const r = rAt * COS30 / Math.cos(local - mid) + lift;
+  return V(p.x + Math.sin(angle) * r, y, p.z + Math.cos(angle) * r);
+}
+function faceNormal(p, angle) {
+  const local = angle - p.rot, seg = Math.PI / 3, mid = Math.floor(local / seg) * seg + seg / 2 + p.rot;
+  const tilt = Math.atan2(p.R * COS30, p.h);
+  return V(Math.sin(mid) * Math.cos(tilt), Math.sin(tilt), Math.cos(mid) * Math.cos(tilt)).normalize();
+}
+const dotGeo = new THREE.SphereGeometry(0.022, 6, 4);
+const compassGroup = [];
+PEAKS.forEach((p, idx) => {
+  const g = new THREE.Group(); g.position.set(p.x, 0, p.z); g.rotation.y = p.rot; mtn.add(g);
+  const geo = new THREE.ConeGeometry(p.R, p.h, 6, 1); geo.translate(0, p.h / 2, 0);
+  mesh(geo, p.mat, null, g, M.edge);
+  // snow cap
+  const hc = p.h * 0.3, rc = p.R * hc / p.h;
+  const cap = new THREE.ConeGeometry(rc * 1.05, hc * 1.02, 6, 1); cap.translate(0, p.h - hc * 0.51 + 0.012, 0);
+  mesh(cap, M.snow, null, g, M.edgeSoft);
+  // drips along the cap edge
+  const tri = (w, l) => { const s = new THREE.Shape(); s.moveTo(-w, 0); s.quadraticCurveTo(-w * 0.2, -l * 0.5, 0, -l); s.quadraticCurveTo(w * 0.2, -l * 0.5, w, 0); s.closePath(); return new THREE.ShapeGeometry(s, 4); };
+  for (let f = 0; f < 6; f++) {
+    for (const off of [-0.32, 0.05, 0.36]) {
+      const ang = p.rot + f * Math.PI / 3 + Math.PI / 6 + off;
+      const yb = p.h - hc + 0.03;
+      const pos = surfacePoint(p, ang, yb, 0.012);
+      const n = faceNormal(p, ang);
+      const d = new THREE.Mesh(tri(0.09 + rnd() * 0.05, 0.12 + rnd() * 0.22 * p.R), M.snow);
+      d.position.copy(pos); d.lookAt(pos.clone().add(n)); d.receiveShadow = true; mtn.add(d);
+    }
+  }
+  // dashed trail
+  const T = p.trail, N = Math.round(55 * p.h / 3.35);
+  const inst = new THREE.InstancedMesh(dotGeo, M.dot, N); const o = new THREE.Object3D();
+  const pts = [];
+  for (let i = 0; i < N; i++) {
+    const t = i / (N - 1);
+    const ang = T.a0 + t * T.turns * Math.PI * 2;
+    const y = 0.08 + t * (p.h - hc - 0.15);
+    const q = surfacePoint(p, ang, y, 0.02); pts.push(q);
+    o.position.copy(q); o.scale.set(1, 1, 1); o.updateMatrix(); inst.setMatrixAt(i, o.matrix);
+  }
+  mtn.add(inst); p.path = pts;
+  // compass markers
+  for (const t of idx === 0 ? [0.3, 0.68] : [0.55]) {
+    const ang = T.a0 + t * T.turns * Math.PI * 2, y = 0.08 + t * (p.h - hc - 0.15);
+    const pos = surfacePoint(p, ang, y, 0.035), n = faceNormal(p, ang);
+    const c = new THREE.Group(); c.position.copy(pos); c.lookAt(pos.clone().add(n)); mtn.add(c);
+    mesh(new THREE.TorusGeometry(0.13, 0.03, 8, 20), M.brass, [0, 0, 0], c);
+    const face = mesh(new THREE.CircleGeometry(0.12, 20), new THREE.MeshStandardMaterial({ map: compassTex, roughness: 0.6 }), [0, 0, -0.005], c);
+    for (let k = 0; k < 8; k++) { const a = k * Math.PI / 4; mesh(new THREE.BoxGeometry(0.035, 0.05, 0.02), M.brass, [Math.cos(a) * 0.165, Math.sin(a) * 0.165, 0], c).rotation.z = a + Math.PI / 2; }
+    face.userData.needle = true; compassGroup.push(c);
+  }
+});
+// soft contact shadow
+const ground = new THREE.Mesh(new THREE.PlaneGeometry(8, 5), new THREE.MeshBasicMaterial({ map: shadowTex, transparent: true, depthWrite: false }));
+ground.rotation.x = -Math.PI / 2; ground.position.y = 0.005; mtnRoot.add(ground);
+mtn.traverse((o) => { if (o.isMesh) { o.castShadow = true; o.receiveShadow = true; } });
+
+// gear + 360 ring on the tallest peak
+const top = PEAKS[0];
+const topGearMount = new THREE.Group(); topGearMount.position.set(top.x, top.h + 0.38, top.z); mtnRoot.add(topGearMount);
+const topGear = mesh(gearGeo(0.36, 12, 0.09), M.wood, [0, 0, 0], topGearMount, M.edge);
+mesh(new THREE.CylinderGeometry(0.03, 0.04, 0.4, 6), M.woodDark, [0, -0.28, 0], topGearMount);
+const ring = new THREE.Group(); ring.position.set(top.x, top.h + 0.15, top.z); mtnRoot.add(ring);
+{
+  const arc = new THREE.TorusGeometry(0.68, 0.028, 6, 40, Math.PI * 1.55); arc.rotateX(Math.PI / 2);
+  mesh(arc, M.woodDark, null, ring);
+  const head = mesh(new THREE.ConeGeometry(0.075, 0.2, 8), M.woodDark, null, ring);
+  head.position.set(Math.cos(Math.PI * 1.55) * 0.68, 0, -Math.sin(Math.PI * 1.55) * 0.68);
+  head.rotation.set(0, Math.PI * 1.55, -Math.PI / 2);
+}
+ring.rotation.x = 0.22;
+
+// climber + flag + confetti
+const climber = new THREE.Group(); mtn.add(climber); climber.visible = false;
+mesh(new THREE.CapsuleGeometry(0.045, 0.08, 4, 8), new THREE.MeshStandardMaterial({ color: "#c0553f", roughness: 0.7 }), [0, 0.1, 0], climber);
+mesh(new THREE.SphereGeometry(0.04, 10, 8), new THREE.MeshStandardMaterial({ color: "#f0cfae", roughness: 0.7 }), [0, 0.21, 0], climber);
+mesh(new THREE.BoxGeometry(0.07, 0.08, 0.04), M.woodDark, [0, 0.12, -0.05], climber);
+mesh(new THREE.ConeGeometry(0.045, 0.05, 8), new THREE.MeshStandardMaterial({ color: "#5d7a4a" }), [0, 0.255, 0], climber);
+const flag = new THREE.Group(); flag.visible = false; mtnRoot.add(flag);
+mesh(new THREE.CylinderGeometry(0.012, 0.012, 0.45, 5), M.woodDark, [0, 0.22, 0], flag);
+const flagCloth = mesh(new THREE.PlaneGeometry(0.24, 0.15, 6, 2), new THREE.MeshStandardMaterial({ color: "#c0553f", side: THREE.DoubleSide, roughness: 0.8 }), [0.12, 0.37, 0], flag);
+const confetti = [...Array(46)].map((_, i) => {
+  const m = new THREE.Mesh(new THREE.PlaneGeometry(0.05, 0.03), new THREE.MeshStandardMaterial({ color: ["#c0553f", "#e3b878", "#8fb08a", "#f6f1e8", "#a9b7e6"][i % 5], side: THREE.DoubleSide }));
+  m.visible = false; mtnRoot.add(m); return { m, v: V(), spin: V(), life: 0 };
+});
+const climb = { active: false, t: 0, done: false };
+function startClimb() {
+  climb.active = true; climb.t = 0; climb.done = false; climber.visible = true; flag.visible = false; setHighlight(0);
+}
+
+/* ================= layout: fit one screen ================= */
+const title = document.getElementById("title"), tag = document.getElementById("tag360");
+const layout = { s: 1, ppu: 1 };
+const FIT_W = 4.2, FIT_H = 7.75;
+function resize() {
+  const w = innerWidth, h = innerHeight, aspect = w / h;
+  renderer.setSize(w, h, false); camera.aspect = aspect;
+  const dist = Math.max(FIT_H / FOV_T, FIT_W / (FOV_T * aspect));
+  const visH = dist * FOV_T;
+  const s = THREE.MathUtils.clamp(visH / FIT_H, 1, 1.18); layout.s = s;
+  camera.position.set(0, 0, dist); camera.userData.dist = dist; camera.lookAt(0, 0, 0); camera.updateProjectionMatrix();
+  layout.ppu = (h / 2) / visH;
+  shipRoot.userData.baseY = 3.45 * s;
+  clouds.forEach((c) => { c.userData.base.y = c.userData.base.y0 ??= c.userData.base.y; c.userData.base.y = c.userData.base.y0 * s + 0.1 * (s - 1); });
+  mtnRoot.position.y = -5.3 * s; mtnRoot.rotation.x = 0.12;
+  extras.forEach((e) => { e.userData.base.y0 ??= e.userData.base.y; e.userData.base.y = e.userData.base.y0 * s; });
+  const toPx = (y) => h / 2 - y * layout.ppu;
+  title.style.top = toPx(6.55 * s) + "px"; title.style.fontSize = (1.02 * layout.ppu) + "px";
+  dreamEl.style.top = toPx(-7.05 * s) + "px"; dreamEl.style.fontSize = Math.max(18, 0.5 * layout.ppu) + "px";
+  tag.style.fontSize = Math.max(11, 0.27 * layout.ppu) + "px";
+}
+addEventListener("resize", resize); resize();
+
+/* ================= input ================= */
+const ray = new THREE.Raycaster(); ray.params.Line.threshold = 0.03;
+const ndc = new THREE.Vector2();
+const pointer = { x: 0, y: 0, tx: 0, ty: 0 };
+const drag = { mode: null, id: null, sx: 0, sy: 0, lx: 0, ly: 0, t0: 0, vx: 0 };
+const shipState = { yaw: 0, yawV: 0, pitch: 0, pitchV: 0, boost: 0, hop: 0, hopV: 0 };
+const mtnState = { rot: 0, vel: 0, lastTouch: -10, gearBoost: 0 };
+const pickables = [shipRoot, mtnRoot, ...extras, ...clouds];
+function pick(e) {
+  ndc.set(e.clientX / innerWidth * 2 - 1, -(e.clientY / innerHeight) * 2 + 1);
+  ray.setFromCamera(ndc, camera);
+  const hit = ray.intersectObjects(pickables, true).find((h) => h.object.visible && !h.object.isSprite);
+  if (!hit) return null;
+  let o = hit.object; while (o && !o.userData.kind) o = o.parent;
+  return o;
+}
+let orientationAsked = false;
+function askOrientation() {
+  if (orientationAsked) return; orientationAsked = true;
+  const D = window.DeviceOrientationEvent;
+  if (D && typeof D.requestPermission === "function") D.requestPermission().catch(() => {});
+}
+addEventListener("deviceorientation", (e) => {
+  if (e.gamma == null) return;
+  pointer.tx = THREE.MathUtils.clamp(e.gamma / 25, -1, 1);
+  pointer.ty = THREE.MathUtils.clamp((e.beta - 45) / 25, -1, 1);
+});
+const cv = renderer.domElement;
+cv.addEventListener("pointerdown", (e) => {
+  askOrientation();
+  const o = pick(e);
+  drag.mode = o ? o.userData.kind : "mtn-air"; drag.target = o;
+  drag.id = e.pointerId; drag.sx = drag.lx = e.clientX; drag.sy = drag.ly = e.clientY; drag.t0 = performance.now(); drag.vx = 0;
+  if (drag.mode === "ship" || drag.mode === "mtn") cv.setPointerCapture(e.pointerId), cv.classList.add("grabbing");
+});
+cv.addEventListener("pointermove", (e) => {
+  if (e.pointerType === "mouse") { pointer.tx = e.clientX / innerWidth * 2 - 1; pointer.ty = e.clientY / innerHeight * 2 - 1; }
+  if (drag.id !== e.pointerId || !drag.mode) {
+    if (e.pointerType === "mouse") { const o = pick(e); cv.classList.toggle("pointing", !!o && o.userData.kind !== "mtn" && o.userData.kind !== "ship"); }
+    return;
+  }
+  const dx = e.clientX - drag.lx, dy = e.clientY - drag.ly; drag.lx = e.clientX; drag.ly = e.clientY;
+  if (drag.mode === "ship") {
+    shipState.yaw += dx * 0.012; shipState.pitch = THREE.MathUtils.clamp(shipState.pitch + dy * 0.006, -0.55, 0.55);
+    shipState.yawV = dx * 0.7; shipState.pitchV = 0;
+  } else if (drag.mode === "mtn") {
+    mtnState.rot += dx * 0.011; mtnState.vel = dx * 0.66; mtnState.lastTouch = clock.elapsedTime;
+  }
+});
+function endDrag(e) {
+  if (drag.id !== e.pointerId) return;
+  const moved = Math.hypot(e.clientX - drag.sx, e.clientY - drag.sy), quick = performance.now() - drag.t0 < 350;
+  if (moved < 8 && quick) tap(drag.mode, drag.target);
+  drag.mode = null; drag.id = null; cv.classList.remove("grabbing");
+}
+cv.addEventListener("pointerup", endDrag); cv.addEventListener("pointercancel", endDrag);
+function tap(kind, o) {
+  shipAudio.event(kind);
+  if (kind === "ship") { shipState.boost = 1; shipState.hopV = 2.2; for (let i = 0; i < 5; i++) setTimeout(() => emitPuff(1.6), i * 90); chains.forEach((c) => (c.vz += (rnd() - 0.5) * 5, c.vx += (rnd() - 0.5) * 3)); }
+  else if (kind === "mtn") { mtnState.gearBoost = 1; if (!climb.active) startClimb(); }
+  else if (kind === "extra") { o.userData.spin = Math.PI * 2; o.userData.hop = 1; }
+  else if (kind === "cloud") { o.userData.sv = -3.2; }
+}
+
+/* ================= sound: on by default, no controls =================
+   Recorded wood/metal: Kenney Impact Sounds, CC0.
+   https://kenney.nl/assets/impact-sounds
+   Embedded below so this remains one portable HTML file. */
+const SOUND_DATA = {
+  woodA: "data:audio/mpeg;base64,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",
+  woodB: "data:audio/mpeg;base64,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",
+  metal: "data:audio/mpeg;base64,SUQzBAAAAAAAI1RTU0UAAAAPAAADTGF2ZjYyLjEyLjEwMwAAAAAAAAAAAAAA//NwwAAAAAAAAAAAAEluZm8AAAAPAAAAFQAAC20AGxsbGyYmJiYmMjIyMjI9PT09PUlJSUlUVFRUVF9fX19fa2tra2t2dnZ2goKCgoKNjY2NjZmZmZmZpKSkpK+vr6+vu7u7u7vGxsbGxtLS0tLd3d3d3enp6enp9PT09PT/////AAAAAExhdmM2Mi4yOAAAAAAAAAAAAAAAACQDewAAAAAAAAtt1tGXjAAAAAAAAAAAAAAAAAD/81DEABPhyt2vQxAAFZAHUg7K7u/+jvu7u7lEQIAAAgkb35z/nO/5G//Oc5yEAAAAACMpCEJ///1OQhCEAAwJAQBAEAQB8Hz/wwD4Ph//0v4Pn///B8H///WD4fWTOW3lyf7aXEmXAhwSAIcQqHp7FQ5txrHDpElcrPWFQ+iIwyYm//NSxCUjkzcKX4+QAtYQgDzJkrpiRB4x/EgHouk8IWELEBMyWSo1y6XUjIpOiisy1V0UThPjYX4+yE+P5LVP6LGhuebZZ42NWW66Cjssmj/+OgyLf/mxkf/6SKO7rdTq/Uu7V6///+ylGCR4PpaejxSQHMevQtVACoAW4ggO0Dy3/sb/81LEDBz7HqZf1KACz0WzIixDgyGB0zAWyFBEFIqVWzZKpIyGaSdZiTtEySokVRRrZv/oo1OQEUiAYBAwH8TqQEZUgzrdGs1R0v//pUSGi5QaJwGxIXyGWCEsC1oUEQYnjpVV////9///+iYp//8yNkf/+DIDAKjf/6JelUpdpdoVAf/zUMQOGeH2aEBvaqkMFCxOEB2MMgDVE6KmSfLq5ct6/////WgmkbEQFjCxwBQXgbc54HXROAENAGAGGrxHAW7HNQer///UZmA4xjAbjAxFMQP9DkDAIoBEGQMKt4DxoYEXJQokjBorCLHn////////L9mUvgvsRAEYBhGYbI4aKTn/81LEGx/J/kwA6LsNmDQbGAIEphhwEAoWk46LNrf////8NKXaZ0sUvcYAAeYNjEZ8XMeqi0YgASLAWzNDILA+ummx/////////////fN4St/GxoDDAsFTFJxT5QcTBEcjBYADC9MDtcTkH1BJuUU+atUHVTVX/+7lWzJ3MVjJgNMTQ//zUsQRHIH+SACnbI3D01RgMZYGAxIgRgGPAbBlfX/////7mpPECGdDcAhAqAIF4DErE4DLSIoEAFwugHKB2wbalQ+z///61GZFBlw/AAEA4GCghIGtYKIGAsKAFAEAYFRAAaNQcBg0QYUTA3TVJi8y/v///////lSy5/nZZUOAKCQc//NQxBUeOfY4AOh7DTCZPTvxODFIIQwBqcuEGA6qGex/////+Q6l2WvOpYYHgSYXBIa39sboDkYegaYGAQWwL/hQCGtW8N/////////////+9V5Q46cgqDJhcXp6oM5gKMwNBQFAkdKi0VQLgKM1h6oGUF//2drsceNlAXA5hg/HBv/zUsQRGQH6PACnKqiumFAgX/aWrgSDTz2Ot/////9EyJkgIywfCDcoDCgfA0/CQPwBkFB8G+C8FdBMCDiR///+o6cH8uBMDgYCBYH7hqBUYAFAYEyGB3ERBf0c4mTJaAovU2//WpE1KxERxCSgYdGgH4UICIvhtgzgl4wS8tX///////NQxCMXgfo4AK9rge3bMpgJoqHgVCswek0z4EcgABmb3t6pkfPP///6jpgTYsgOqA4XAdyFoDxUAECgQHUDgIWD1SLE6ZLWBiyLzVt/WzopF4ho1hnQTAwACrA641AMLAkaw8CCQFgCLabN/////+rPWcQctDQwLB0y+lsyrDsFAv/zUsQ6GKHyKACva4GIS2ds4WHJlv///qWYGY5wEAOAhEAecFoEBQBhMDAIYYHAw0MyOIipWgW8s3VZnT9dT9zEPsAQDmFigcojphQBKVsPYgNAqB8O//////qRLxFidFlBqkDAoEA0sOgFYMFBQLLGuNQM9IKl///9S0CZHaH9BNZA//NSxE0ZqfYgAK8qqHVBGDQSAFB4ABsga7BQaCO4nUrv//////9FBcWk8fpt69nWpFE+RUdwskDCI8A8iQgUIwnwZwXZLF5f//v///vjalUpbkqiSBwV5RvkZIYvBIYGVtNX///+qkbk2JRAXVQG7ASBQJANB4BC/BExgwqXi6r///3/81DEXBf59hwAryuA////0BgCgAWQW8JidZG9VfXupE4RorAJDsDMBcDAI5xVJIWEtP/UvTqrr27/V//9Zyh3i8hkOJGEAYrG7FJL5Yl////qWTAzIEegBeENEBYMAtxAUTEBnf//J6vs6P//ZYzqgAILoUvOqlZJFs4+paBuQwZc//NSxHEXwe4g9K8pgAwAAgNIGcLmCDkXIoLcb+rv9fXdn/0/+t42qVlzQTNSIPFFL5BMTb0G3////RNhzQI+AFTIboFBQBnENUDhLbv//JW97bLber/9NP22+moKcAKcIEpCcErZl3XKfxIiEQKWiFPKX+rt7alf/1f+pah/BNeBZiX/81DEiBgR7hgSrumA5djJ/////l0GpYN5JgegSIiqPP//9H/p//jfJp8Zt9yfVQoQDQglgXGJMMyHVftZT1LoCUZgtKcmcqt7dXW9rv/+v/1JmA+wALoZdJhNNB1////+5dBqqENIYNIEB8HBSo//mf1d41K12rf//+5DqnIYzctH//NSxJwSKe4xtthoFC9KAKBCKBGhDcqVqd2VVW273ZyCAYkBY0DdNA2+XGn6Ijfm9zL/7mpPACLBVZIppqOo////+ougn40JwZIGkwoQqP///U9fvpPz9Vv0f+t+3f+91qa9nqahZmUke5aNyr7GKvKddRdwIW8tujo7FNSWr2/kut//81LEyRUp6h2UrijAa+eWOWIqAg0UbnTuqve6xZSanUa0HtQdLNmSWvpLYzXUg30TJEY4BEQBjkTqTqKLf3+tv/6RdAq8DYi0I2AolBZyVH/qLjfel/fMofN/2tz3K1g3rXRPrlSGI6XfQpY3xvnn52+UXYEwsLxyqmv9aXoq97efIv/zUMTqGNtyGFSoZww5GCUwMDgwiAYvA7LX3/7Sax7vG3zDHDWFfBGcqgZAksQUeZ9kV5ldq0FWU7tdda16rXb8wMBjADWwXuMTRbI+g2av1qZk6kP6BgQQITQcGVBmwkJChQnDRv1GP62qVtfr1VWp3XfQO1zBSutPshdf211t6/X/81LE+yFrfgAA7QcdPZNmQN58CZWKOQjFTfHzNRIL9DgmdKokeOlJ17r3CBICglLt9KJMdUGNZoO8pQbJUE7xutIs5Ciel0zqz+0RkWS5Hq34/8sd/A0jU8pltU//4iX3s3ouT9YFWnlypGX/P/9tU+4+KRGJdzq1ukcnrD////+Tpf/zUsTrIRtyBAFdoAAaB1rfx97xNDfNcRhbn75hbNPv//////NEvuPTGt/evndIMsV9CjzPYEd9BgVfS////////0ze+KUvvdM/eqa3vGrxYUk8WDSd9LEewodnsmI0FTysRCqpMzahgIUYUBXZRKkGAhVChgIOgqdBkNKDpX4dWGoK//NQxNwuI8IgA5t4AJ0GniYGioKlgVcInt//iI8JXCEFVB1YNPEv//Ep0GniYGioaUCrhE9qTEFNRTMuMTAwqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqv/zUsSYEujhODXAGACqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqq",
+};
+class ShipAudio {
+  constructor() { this.ctx = null; this.buffers = {}; this.voices = new Set(); this.woodTimer = 0.8; this.tickTimer = 0.25; this.peak = 0; this.rms = 0; }
+  init() {
+    if (this.ctx) return;
+    const AC = window.AudioContext || window.webkitAudioContext;
+    if (!AC) return;
+    const ctx = this.ctx = new AC();
+    this.master = ctx.createGain(); this.master.gain.value = 0.42;
+    this.limiter = ctx.createDynamicsCompressor();
+    this.limiter.threshold.value = -12; this.limiter.knee.value = 8; this.limiter.ratio.value = 12; this.limiter.attack.value = 0.003; this.limiter.release.value = 0.2;
+    this.analyser = ctx.createAnalyser(); this.analyser.fftSize = 256; this.meter = new Uint8Array(this.analyser.fftSize);
+    this.master.connect(this.limiter); this.limiter.connect(this.analyser); this.analyser.connect(ctx.destination);
+    this.ambientBus = ctx.createGain(); this.ambientBus.gain.value = 0.12; this.ambientBus.connect(this.master);
+    this.engineBus = ctx.createGain(); this.engineBus.gain.value = 0.07; this.engineBus.connect(this.master);
+    this.sfxBus = ctx.createGain(); this.sfxBus.gain.value = 0.32; this.sfxBus.connect(this.master);
+
+    // Seamless soft wind, filtered to remove harsh highs.
+    const length = ctx.sampleRate * 4, noise = ctx.createBuffer(1, length, ctx.sampleRate), data = noise.getChannelData(0);
+    let brown = 0;
+    for (let i = 0; i < length; i++) { brown = (brown + (Math.random() * 2 - 1) * 0.025) / 1.025; data[i] = brown * 2.4; }
+    this.noiseBuffer = noise;
+    const wind = ctx.createBufferSource(); wind.buffer = noise; wind.loop = true;
+    const windFilter = ctx.createBiquadFilter(); windFilter.type = "lowpass"; windFilter.frequency.value = 620;
+    wind.connect(windFilter); windFilter.connect(this.ambientBus); wind.start();
+
+    // Quiet wooden motor hum; its RPM follows the ship's boost.
+    this.motor = ctx.createOscillator(); this.motor.type = "triangle"; this.motor.frequency.value = 48;
+    const motorFilter = ctx.createBiquadFilter(); motorFilter.type = "lowpass"; motorFilter.frequency.value = 180;
+    this.motor.connect(motorFilter); motorFilter.connect(this.engineBus); this.motor.start();
+    this.motor2 = ctx.createOscillator(); this.motor2.type = "sine"; this.motor2.frequency.value = 96;
+    const harmonic = ctx.createGain(); harmonic.gain.value = 0.18; this.motor2.connect(harmonic); harmonic.connect(this.engineBus); this.motor2.start();
+
+    Object.entries(SOUND_DATA).forEach(async ([name, uri]) => {
+      try { const bytes = await fetch(uri).then((r) => r.arrayBuffer()); this.buffers[name] = await ctx.decodeAudioData(bytes); }
+      catch { /* Ambient and engine still work if a sample cannot decode. */ }
+    });
+  }
+  async start() {
+    this.init();
+    if (!this.ctx) return;
+    try { if (this.ctx.state !== "running") await this.ctx.resume(); } catch { /* Browser autoplay policy may require a gesture. */ }
+  }
+  play(name, volume = 0.1, rate = 1) {
+    const ctx = this.ctx, buffer = this.buffers[name];
+    if (!ctx || ctx.state !== "running" || document.hidden || !buffer || this.voices.size >= 12) return;
+    const source = ctx.createBufferSource(), gain = ctx.createGain(); source.buffer = buffer; source.playbackRate.value = rate;
+    gain.gain.setValueAtTime(0, ctx.currentTime); gain.gain.linearRampToValueAtTime(volume, ctx.currentTime + 0.012); gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + buffer.duration / rate);
+    source.connect(gain); gain.connect(this.sfxBus); this.voices.add(source); source.onended = () => this.voices.delete(source); source.start(); source.stop(ctx.currentTime + buffer.duration / rate + 0.03);
+  }
+  event(kind) {
+    if (kind === "ship") { this.play("woodA", 0.3, 0.82); this.play("metal", 0.1, 1.3); }
+    else if (kind === "mtn") this.play("woodB", 0.18, 0.72);
+    else if (kind === "extra") this.play("metal", 0.09, 1.6);
+    else if (kind === "cloud") this.play("woodA", 0.035, 1.8);
+    else if (kind === "summit") { this.play("woodB", 0.25, 0.8); setTimeout(() => this.play("metal", 0.16, 1.1), 120); setTimeout(() => this.play("woodA", 0.16, 1.05), 260); }
+  }
+  update(dt, boost) {
+    const ctx = this.ctx; if (!ctx || ctx.state !== "running") return;
+    this.motor.frequency.setTargetAtTime(48 + boost * 30, ctx.currentTime, 0.12);
+    this.motor2.frequency.setTargetAtTime(96 + boost * 60, ctx.currentTime, 0.12);
+    this.engineBus.gain.setTargetAtTime(0.07 + boost * 0.045, ctx.currentTime, 0.15);
+    this.woodTimer -= dt; this.tickTimer -= dt;
+    if (this.woodTimer <= 0) { this.play(rnd() > 0.5 ? "woodA" : "woodB", 0.055 + boost * 0.045, 0.62 + rnd() * 0.25); this.woodTimer = 1.8 + rnd() * 1.6; }
+    if (this.tickTimer <= 0) { this.play("metal", 0.018 + boost * 0.018, 1.4 + rnd() * 0.4); this.tickTimer = 0.48 + rnd() * 0.3; }
+    this.analyser.getByteTimeDomainData(this.meter);
+    let peak = 0, sum = 0;
+    for (const n of this.meter) { const v = (n - 128) / 128; peak = Math.max(peak, Math.abs(v)); sum += v * v; }
+    this.peak = peak; this.rms = Math.sqrt(sum / this.meter.length);
+  }
+}
+const shipAudio = new ShipAudio();
+shipAudio.start(); // Request autoplay immediately; no intro gate and no sound button.
+addEventListener("pointerdown", () => shipAudio.start(), { passive: true });
+document.addEventListener("visibilitychange", () => {
+  if (!shipAudio.ctx) return;
+  if (document.hidden) shipAudio.ctx.suspend(); else shipAudio.start();
+});
+
+/* ================= loop ================= */
+const clock = new THREE.Clock();
+const tmpV = V(), prevShipPos = V(), shipVel = V(), prevShipVel = V(), tagPos = V();
+let firstFrame = true;
+renderer.setAnimationLoop(() => {
+  const dt = Math.min(clock.getDelta(), 0.05), t = clock.elapsedTime, mo = reduceMotion ? 0.3 : 1;
+
+  // pointer smoothing + camera parallax
+  pointer.x += (pointer.tx - pointer.x) * (1 - Math.exp(-4 * dt));
+  pointer.y += (pointer.ty - pointer.y) * (1 - Math.exp(-4 * dt));
+  const dist = camera.userData.dist;
+  camera.position.set(pointer.x * 0.9 * mo, -pointer.y * 0.6 * mo, dist); camera.lookAt(0, 0, 0);
+
+  // ---- ship
+  const S = shipState;
+  S.boost = Math.max(0, S.boost - dt * FEEL.BOOST_DECAY * 0.5);
+  if (drag.mode !== "ship") {
+    const home = Math.round(S.yaw / (Math.PI * 2)) * Math.PI * 2;
+    S.yawV += (-(S.yaw - home) * FEEL.SHIP_SPRING - S.yawV * FEEL.SHIP_DAMP) * dt;
+    S.yaw += S.yawV * dt;
+    S.pitchV += (-S.pitch * FEEL.SHIP_SPRING * 1.5 - S.pitchV * FEEL.SHIP_DAMP) * dt;
+    S.pitch += S.pitchV * dt;
+  }
+  S.hopV += (-S.hop * 18 - S.hopV * 4) * dt; S.hop += S.hopV * dt;
+  shipRoot.position.set(Math.sin(t * 0.37) * 0.12 * mo + pointer.x * 0.15, shipRoot.userData.baseY + Math.sin(t * 0.9) * 0.14 * mo + S.hop * 0.25, 0);
+  shipTilt.rotation.set(S.pitch + pointer.y * 0.06, S.yaw + pointer.x * 0.25 - 0.18, Math.sin(t * 0.7) * 0.035 * mo - pointer.x * 0.04);
+  const pspeed = FEEL.PROP_SPEED * (1 + S.boost * 3.5);
+  topProp.rotation.y += pspeed * dt * 1.2;
+  rearProp.rotation.y += pspeed * dt * 1.6;
+  sideProp.rotation.y -= pspeed * dt * 1.4;
+  spinners.forEach((g) => (g.rotation.z += g.userData.spin * dt * (1 + S.boost * 3) * (g.parent === topGearMount ? 0 : 1)));
+  const wingPhase = t * (2.8 + S.boost * 5);
+  wingMechanisms.forEach((m, i) => {
+    const phase = wingPhase + i * Math.PI;
+    m.pivot.rotation.x = m.side * (0.1 + Math.sin(phase) * 0.38 * mo);
+    m.crank.rotation.z = -phase * 1.45;
+    m.pivot.updateMatrix(); m.crank.updateMatrix();
+    const a = V(0.12, 0, 0.07).applyMatrix4(m.crank.matrix);
+    const b = V(0.43, 0, 0.32 * m.side).applyMatrix4(m.pivot.matrix);
+    placeRod(m.rod, a, b); m.jointA.position.copy(a); m.jointB.position.copy(b);
+  });
+  oars.forEach((o, i) => (o.rotation.z = Math.sin(wingPhase + i * Math.PI) * 0.32 * mo));
+  glows.forEach((g, i) => g.material.opacity = 0.75 + Math.sin(t * 2 + i) * 0.15 + S.boost * 0.4);
+  M.glow.emissiveIntensity = 1.4 + Math.sin(t * 2.3) * 0.2 + S.boost * 1.5;
+  shipAudio.update(dt, S.boost);
+
+  // chain physics: swing from the ship's own acceleration and turning
+  shipRoot.updateMatrixWorld(true);
+  ship.getWorldPosition(tmpV);
+  if (!firstFrame && dt > 0) { shipVel.subVectors(tmpV, prevShipPos).divideScalar(dt); }
+  const acc = shipVel.clone().sub(prevShipVel).divideScalar(Math.max(dt, 1e-3));
+  prevShipPos.copy(tmpV); prevShipVel.copy(shipVel);
+  chains.forEach((c) => {
+    const driveZ = THREE.MathUtils.clamp(acc.x, -30, 30) * 0.05 + S.yawV * 0.06 + S.pitchV * 0.02;
+    const driveX = -THREE.MathUtils.clamp(acc.y, -30, 30) * 0.01 + S.pitchV * 0.12;
+    c.vz += (-c.az * c.k + driveZ - c.vz * FEEL.CHAIN_DAMP) * dt; c.az += c.vz * dt;
+    c.vx += (-c.ax * c.k + driveX - c.vx * FEEL.CHAIN_DAMP) * dt; c.ax += c.vx * dt;
+    c.az += Math.sin(t * 1.3 + c.len * 3) * 0.0006 * mo;
+    c.pivot.rotation.set(c.ax, 0, c.az);
+    c.charm.rotation.y = Math.sin(t * 0.8 + c.len * 5) * 0.6;
+  });
+
+  // steam
+  puffTimer -= dt; if (puffTimer < 0) { emitPuff(1); puffTimer = 0.55 - S.boost * 0.4; }
+  puffs.forEach((p) => {
+    if (p.life <= 0) return;
+    p.life -= dt * 0.45; p.m.position.addScaledVector(p.v, dt); p.v.multiplyScalar(Math.exp(-0.6 * dt));
+    p.m.scale.setScalar(0.06 + (1 - p.life) * 0.22); p.m.material.opacity = Math.sin(Math.max(0, p.life) * Math.PI) * 0.75;
+    if (p.life <= 0) p.m.visible = false;
+  });
+
+  // ---- extras
+  extras.forEach((e) => {
+    const u = e.userData;
+    u.spin = Math.max(0, u.spin - dt * 6); u.hop = Math.max(0, u.hop - dt * 1.5);
+    e.position.set(u.base.x + Math.sin(t * u.bobSpeed * 0.6 + u.phase) * 0.12 + pointer.x * -0.2, u.base.y + Math.sin(t * u.bobSpeed + u.phase) * u.bobAmp * mo + Math.sin(u.hop * Math.PI) * 0.35, u.base.z);
+    e.rotation.y = (Math.PI * 2 - u.spin) + Math.sin(t * 0.5 + u.phase) * 0.3;
+    e.rotation.z = Math.sin(t * u.bobSpeed + u.phase + 1) * 0.08;
+  });
+
+  // ---- clouds
+  clouds.forEach((c, i) => {
+    const u = c.userData;
+    u.sv += (-u.squash * 40 - u.sv * 5) * dt; u.squash += u.sv * dt;
+    c.position.set(u.base.x + Math.sin(t * 0.25 + u.phase) * 0.25 * mo - pointer.x * 0.25 * (1 + c.position.z * 0.3), u.base.y + Math.sin(t * 0.4 + u.phase) * 0.06 * mo, u.base.z);
+    c.scale.set(u.s * (1 - u.squash * 0.3), u.s * (1 + u.squash * 0.4), u.s * (1 - u.squash * 0.3));
+  });
+
+  // ---- mountains
+  const MS = mtnState;
+  if (drag.mode !== "mtn") {
+    MS.vel *= Math.exp(-FEEL.MTN_FRICTION * dt);
+    const idle = t - MS.lastTouch > 3;
+    MS.rot += (MS.vel + (idle ? FEEL.MTN_AUTOSPIN * mo * Math.min(1, (t - MS.lastTouch - 3) * 0.5) : 0)) * dt;
+  }
+  mtn.rotation.y = MS.rot; ground.rotation.z = 0;
+  MS.gearBoost = Math.max(0, MS.gearBoost - dt * 0.6);
+  topGear.rotation.z += (0.9 + MS.vel * 0.6 + MS.gearBoost * 6) * dt;
+  ring.rotation.y = MS.rot + t * 0.25 * mo;
+  topGearMount.position.y = top.h + 0.4 + Math.sin(t * 1.4) * 0.04 * mo;
+
+  // climber walks the trail of the tall peak, then plants a flag
+  if (climb.active) {
+    const path = top.path, L = path.length - 1;
+    climb.t = Math.min(1.08, climb.t + dt * FEEL.CLIMB_SPEED);
+    const f = Math.min(climb.t, 1) * L, i = Math.min(L - 1, Math.floor(f)), k = f - i;
+    tmpV.lerpVectors(path[i], path[i + 1], k);
+    const step = Math.abs(Math.sin(t * 9)) * 0.03;
+    climber.position.set(tmpV.x, tmpV.y + step, tmpV.z);
+    climber.lookAt(path[i + 1].x, tmpV.y + step, path[i + 1].z);
+    setHighlight(Math.min(1, climb.t).toFixed(3));
+    if (climb.t >= 1 && !climb.done) {
+      climb.done = true;
+      // hop to the summit, plant the flag, celebrate
+      flag.visible = true; flag.position.set(top.x + 0.45, top.h - 0.02, top.z + 0.1);
+      confetti.forEach((c) => { c.life = 1.6 + rnd(); c.m.visible = true; c.m.position.set(top.x, top.h + 0.6, top.z); c.v.set((rnd() - 0.5) * 2.4, 1.2 + rnd() * 1.8, (rnd() - 0.5) * 2.4); c.spin.set(rnd() * 8, rnd() * 8, rnd() * 8); });
+      MS.gearBoost = 1; shipAudio.event("summit");
+    }
+    if (climb.t >= 1.08) { climb.active = false; climber.visible = false; }
+  }
+  flagCloth.rotation.y = Math.sin(t * 4) * 0.25;
+  confetti.forEach((c) => {
+    if (c.life <= 0) return;
+    c.life -= dt; c.v.y -= 2.6 * dt; c.v.multiplyScalar(Math.exp(-1.2 * dt));
+    c.m.position.addScaledVector(c.v, dt); c.m.rotation.x += c.spin.x * dt; c.m.rotation.y += c.spin.y * dt;
+    if (c.life <= 0) c.m.visible = false;
+  });
+
+  // 360° label follows the ring
+  topGearMount.getWorldPosition(tagPos); tagPos.x += 0.75; tagPos.y -= 0.05; tagPos.project(camera);
+  tag.style.left = ((tagPos.x + 1) / 2 * innerWidth) + "px"; tag.style.top = ((1 - tagPos.y) / 2 * innerHeight) + "px";
+
+  renderer.render(scene, camera);
+  if (firstFrame) {
+    firstFrame = false;
+    document.body.dataset.sceneReady = "1";
+  }
+});
+window.__about = { startClimb, tap, shipState, mtnState, wingMechanisms, audio: shipAudio };
+</script>
+<noscript><p style="position:fixed;inset:auto 0 40% 0;text-align:center">Turn on JavaScript to see the 3D airship.</p></noscript>
+</body>
+</html>
