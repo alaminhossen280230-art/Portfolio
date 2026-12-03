@@ -93,9 +93,9 @@ body {
   width: 100%;
   height: 100%;
   object-fit: cover;
-  object-position: 30% 50%;
+  object-position: center;
   transform: scale(1.7) rotate(18deg);
-  transform-origin: center;
+  transform-origin: 72% 30%;
 }
 
 .brand-name { font-weight: 800; font-size: 15px; letter-spacing: 0.01em; }
