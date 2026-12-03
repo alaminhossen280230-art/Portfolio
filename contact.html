@@ -1,0 +1,716 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+<link rel="icon" href="data:," />
+<title>ALIF. — Contact Me</title>
+<meta name="description" content="Send Alif a message through an interactive wooden postbox and a warmly lit writing room." />
+<meta property="og:title" content="ALIF. — Contact Me" />
+<meta property="og:description" content="A little wooden postbox for your next big idea." />
+<meta property="og:type" content="website" />
+<meta name="twitter:card" content="summary_large_image" />
+<meta name="theme-color" content="#f6f0e1" />
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link href="https://fonts.googleapis.com/css2?family=Great+Vibes&family=Lora:ital,wght@0,500;0,600;1,500&display=swap" rel="stylesheet" />
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body { height: 100%; overflow: hidden; }
+  body {
+    height: 100dvh;
+    background:
+      radial-gradient(120% 60% at 50% 18%, #fbf7ec 0%, rgba(251,247,236,0) 70%),
+      linear-gradient(180deg, #f7f1e2 0%, #f3ead6 55%, #e9dcc0 100%);
+    color: #2e2b26; font-family: "Lora", Georgia, serif;
+    -webkit-tap-highlight-color: transparent;
+  }
+  body.inside { background: #1d120b; }
+  #stage { position: fixed; inset: 0; }
+  #stage canvas { display: block; width: 100%; height: 100%; touch-action: none; cursor: grab; user-select: none; -webkit-user-select: none; }
+  #stage canvas.pointing { cursor: pointer; }
+
+  /* ---- header: same style as the About Me page ---- */
+  .back {
+    position: fixed; z-index: 7; top: max(18px, env(safe-area-inset-top)); left: 14px;
+    width: 44px; height: 44px; display: grid; place-items: center; border-radius: 50%;
+    color: #2e2b26; background: none; border: 0; cursor: pointer; transition: background .2s, transform .2s, color .4s;
+  }
+  .back:hover { background: rgba(60, 50, 30, .07); }
+  .back:active { transform: scale(.9); }
+  .title {
+    position: fixed; z-index: 6; left: 50%; top: max(40px, calc(env(safe-area-inset-top) + 22px)); translate: -50% -50%;
+    white-space: nowrap; pointer-events: none; font-size: 46px;
+    font-family: "Great Vibes", cursive; font-weight: 400; color: #2b2925; letter-spacing: 0;
+    text-shadow: 0 2px 0 rgba(255,255,255,.6); transition: color .4s, text-shadow .4s;
+  }
+  .title .spark { display: inline-block; font-size: .38em; vertical-align: .9em; margin-left: .05em; }
+  .title .spark svg { width: 1.5em; height: 1.5em; stroke: currentColor; animation: twinkle 2.6s ease-in-out infinite; }
+  .title .spark svg:nth-child(2) { width: .8em; height: .8em; margin-left: -.2em; vertical-align: 1.1em; animation-delay: -1.3s; }
+  @keyframes twinkle { 0%,100% { transform: scale(1) rotate(0); opacity: 1; } 50% { transform: scale(.7) rotate(25deg); opacity: .65; } }
+  body.inside .title { color: #f7e7c6; text-shadow: 0 2px 8px rgba(0,0,0,.6); }
+  body.inside .back { color: #f7e7c6; }
+
+  /* ---- outside: doodles + bubble ---- */
+  .doodle { position: fixed; z-index: 0; width: 84px; color: #b99c6b; opacity: .5; pointer-events: none; animation: drift 9s ease-in-out infinite; transition: opacity .4s; }
+  .doodle.d1 { top: 17%; right: 5%; }
+  .doodle.d2 { top: 38%; left: 3%; width: 60px; animation-delay: -3s; }
+  .doodle.d3 { bottom: 9%; left: 6%; width: 72px; animation-delay: -6s; }
+  @keyframes drift { 0%,100% { transform: translate(0,0) rotate(-2deg); } 50% { transform: translate(8px,-10px) rotate(2deg); } }
+  body.inside .doodle { opacity: 0; }
+  .bubble {
+    position: fixed; z-index: 4; left: 0; top: 0; pointer-events: none; white-space: nowrap;
+    padding: 7px 13px; border-radius: 11px; font-size: 14px; font-weight: 600; letter-spacing: .2px;
+    background: #6b4a2e; color: #fbefd6; box-shadow: 0 6px 14px rgba(70,45,20,.25);
+    transition: opacity .3s; animation: bob 2.2s ease-in-out infinite;
+  }
+  .bubble::after { content: ""; position: absolute; left: 12px; bottom: -6px; width: 12px; height: 12px; background: inherit; transform: rotate(45deg); border-radius: 2px; }
+  .bubble.sent { background: #fffaf0; color: #3a2817; font-size: 19px; font-weight: 600; letter-spacing: 1px; border: 2px solid #c9a14a; animation: pop .5s cubic-bezier(.2,1.6,.4,1); }
+  @keyframes bob { 0%,100% { margin-top: 0; } 50% { margin-top: -6px; } }
+  @keyframes pop { 0% { scale: 0; } 100% { scale: 1; } }
+  body.inside .bubble, .bubble.off { opacity: 0; }
+
+  /* ---- inside: frame, fade, and the form glued onto the 3D desk ---- */
+  .frame { position: fixed; inset: 0; z-index: 3; pointer-events: none; opacity: 0; transition: opacity .5s;
+    border: 12px solid #3a2315; border-image: linear-gradient(135deg, #4a2e1b, #2a180d 45%, #51331e) 1;
+    box-shadow: inset 0 0 0 2px #1b0f08, inset 0 0 60px rgba(0,0,0,.55); }
+  body.inside .frame { opacity: 1; }
+  #fade { position: fixed; inset: 0; z-index: 8; background: radial-gradient(circle, #2a180d, #0d0703); opacity: 0; pointer-events: none; }
+
+  #desk {
+    position: fixed; left: 0; top: 0; z-index: 2; width: 520px; height: 640px; transform-origin: 0 0;
+    padding: 34px 42px 30px; display: none; flex-direction: column; gap: 8px;
+    font-family: "Lora", Georgia, serif; color: #4a2f19; will-change: transform;
+  }
+  body.inside #desk { display: flex; }
+  #desk label { font-style: italic; font-weight: 500; font-size: 27px; text-shadow: 0 1px 0 rgba(255,240,210,.7); margin-top: 6px; }
+  #desk input, #desk textarea {
+    width: 100%; border: 0; outline: 0; border-radius: 7px; padding: 12px 16px; resize: none;
+    font: 500 26px "Lora", Georgia, serif; color: #2e1d0f; caret-color: #8a5a22;
+    background: linear-gradient(180deg, #cfae7c, #ecd6ab 22%, #f3e2bf);
+    box-shadow: inset 0 7px 9px rgba(70,40,10,.55), inset 0 -2px 0 rgba(255,246,220,.9), inset 3px 0 5px rgba(70,40,10,.25), inset -3px 0 5px rgba(70,40,10,.2), 0 1px 0 rgba(255,246,220,.8);
+    transition: box-shadow .2s, background .2s;
+  }
+  #desk input { height: 64px; }
+  #desk textarea { flex: 1; min-height: 120px; }
+  #desk input:focus, #desk textarea:focus {
+    background: linear-gradient(180deg, #e2c692, #fff1cf 22%, #fff6dd);
+    box-shadow: inset 0 7px 9px rgba(70,40,10,.5), inset 0 -2px 0 #fff, 0 0 0 3px rgba(226,170,80,.75), 0 0 22px rgba(255,190,90,.6);
+  }
+  #desk .row { display: flex; align-items: center; gap: 16px; margin-top: 12px; }
+  #send {
+    flex: none; padding: 13px 34px; border-radius: 12px; cursor: pointer;
+    font: italic 600 27px "Lora", Georgia, serif; color: #f6dfa4; text-shadow: 0 -1px 0 rgba(0,0,0,.6);
+    background: linear-gradient(180deg, #7a5230, #4d2f18); border: 3px solid #c9a14a;
+    box-shadow: 0 7px 0 #2c190b, 0 12px 14px rgba(40,20,5,.5), inset 0 2px 0 rgba(255,220,150,.35);
+    transition: transform .08s, box-shadow .08s;
+  }
+  #send:active, #send.down { transform: translateY(5px); box-shadow: 0 2px 0 #2c190b, 0 4px 6px rgba(40,20,5,.5), inset 0 2px 0 rgba(255,220,150,.35); }
+  #send:disabled { opacity: .7; }
+  #status { flex: 1; font-size: 21px; font-style: italic; color: #7a2c12; line-height: 1.15; }
+  :root { --timber: #51331e; --timber-dark: #29160c; --gold: #dfba72; --paper: #fff0ce; }
+  .rail { position: fixed; z-index: 5; bottom: 0; left: 0; width: 100%; height: calc(54px + env(safe-area-inset-bottom)); padding: 4px 16px calc(4px + env(safe-area-inset-bottom)); display: flex; justify-content: flex-end; gap: 12px; background: repeating-linear-gradient(2deg, transparent 0 3px, #ffffff06 4px 5px), linear-gradient(var(--timber), var(--timber-dark)); border-top: 3px solid #a7824e; box-shadow: 0 -2px 0 #251408, inset 0 2px 0 #cfa56855; }
+  .rail button, .rail a { width: 44px; height: 44px; display: grid; place-items: center; color: var(--gold); background: none; border: 0; cursor: pointer; filter: drop-shadow(0 2px 1px #160b06); }
+  .rail svg { width: 26px; height: 26px; }
+  .rail button:focus-visible, .rail a:focus-visible, .back:focus-visible { outline: 2px solid var(--gold); outline-offset: 1px; }
+  .rail button[aria-pressed="false"] { opacity: .55; }
+  #send { position: relative; border-radius: 7px; background: linear-gradient(180deg, #825637, #412714); }
+  #send::before, #send::after { content: ""; position: absolute; top: 50%; width: 8px; height: 8px; margin-top: -4px; border-radius: 50%; background: radial-gradient(circle at 30% 20%, #ffedb3, #bc8b38 60%, #604018); box-shadow: 0 1px 1px #201207; }
+  #send::before { left: 9px; } #send::after { right: 9px; }
+  #status { font-size: 19px; }
+  #open { position: fixed; left: 50%; bottom: calc(76px + env(safe-area-inset-bottom)); transform: translateX(-50%); z-index: 5; padding: 11px 24px; font: italic 600 17px "Lora", serif; color: var(--paper); background: linear-gradient(var(--timber), var(--timber-dark)); border: 1px solid var(--gold); border-radius: 6px; box-shadow: 0 3px 0 #2c190b; }
+  body.inside #open, body.busy #open { display: none; }
+  #load-status { position: fixed; z-index: 9; inset: 0; display: grid; place-content: center; gap: 12px; padding: 24px; background: #f6f0e1; text-align: center; font-size: 17px; }
+  #load-status[hidden] { display: none; }
+  #load-status a { color: #563416; }
+  body.typing .rail { display: none; }
+  @media (max-width: 360px) { .title { font-size: 40px; } .back { left: 8px; } }
+  @media (prefers-reduced-motion: reduce) { .title .spark svg, .doodle, .bubble { animation: none; } }
+</style>
+</head>
+<body>
+  <div id="stage" role="img" aria-label="A wooden postbox with blinking eyes; inside, a lantern-lit writing room"></div>
+  <div id="load-status" role="status">Opening the postbox…</div>
+  <button id="open" type="button">Open Postbox</button>
+  <nav class="rail" aria-label="Page controls">
+    <button id="sound" type="button" aria-label="Sound on" aria-pressed="true" title="Toggle sound"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M10 3v3a6 6 0 0 0-3 2L4 7l-2 4 3 2v3l-2 2 3 3 3-2h3l2 2 4-2-1-3a6 6 0 0 0 2-3l3-1-1-4-3 1-2-2V3Z"/><circle cx="12" cy="12" r="3"/></svg></button>
+    <a href="./index.html" aria-label="Home" title="Home"><svg viewBox="0 0 24 24" fill="currentColor"><path d="m12 2 10 9h-3v11h-5v-7h-4v7H5V11H2Z"/></svg></a>
+  </nav>
+
+  <svg width="0" height="0" style="position:absolute" aria-hidden="true">
+    <symbol id="ship" viewBox="0 0 100 80" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">
+      <ellipse cx="50" cy="30" rx="40" ry="19"/><path d="M22 17c8 6 8 20 0 26M40 12c8 9 8 27 0 36M60 12c-8 9-8 27 0 36M78 17c-8 6-8 20 0 26"/>
+      <path d="M90 30l8-7v14zM36 49l4 11M64 49l-4 11M34 60h32l-5 10H39z"/><path d="M6 6l1.5 4 4 1.5-4 1.5L6 17l-1.5-4L0.5 11.5l4-1.5z" stroke-width="1"/>
+    </symbol>
+  </svg>
+  <svg class="doodle d1" viewBox="0 0 100 80" aria-hidden="true"><use href="#ship"/></svg>
+  <svg class="doodle d2" viewBox="0 0 100 80" aria-hidden="true"><use href="#ship"/></svg>
+  <svg class="doodle d3" viewBox="0 0 100 80" aria-hidden="true"><use href="#ship"/></svg>
+
+  <button class="back" id="back" aria-label="Back">
+    <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="m15 18-6-6 6-6"/></svg>
+  </button>
+  <h1 class="title">Contact Me<span class="spark" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke-width="1.4" stroke-linejoin="round"><path d="M12 2c.6 5 2.5 7.4 8 10-5.5 2.6-7.4 5-8 10-.6-5-2.5-7.4-8-10 5.5-2.6 7.4-5 8-10Z"/></svg><svg viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linejoin="round"><path d="M12 2c.6 5 2.5 7.4 8 10-5.5 2.6-7.4 5-8 10-.6-5-2.5-7.4-8-10 5.5-2.6 7.4-5 8-10Z"/></svg></span></h1>
+
+  <div class="bubble" id="bubble">Tap to open</div>
+  <div class="frame" aria-hidden="true"></div>
+
+  <form id="desk" novalidate autocomplete="on">
+    <label for="f-email">Your Email</label>
+    <input id="f-email" name="email" type="email" inputmode="email" autocomplete="email" />
+    <label for="f-subject">Subject</label>
+    <input id="f-subject" name="subject" type="text" maxlength="120" />
+    <label for="f-message">Your Message</label>
+    <textarea id="f-message" name="message" maxlength="3000"></textarea>
+    <div class="row"><button id="send" type="submit">Send Mail</button><p id="status" role="status"></p></div>
+  </form>
+  <div id="fade"></div>
+  <script>
+    window.setTimeout(() => { if (!document.querySelector('[data-scene-ready]')) { const el = document.getElementById('load-status'); el.innerHTML = 'The postbox could not load.<br><a href="mailto:Alaminhossen280230@gmail.com">Send an email instead</a>'; } }, 18000);
+  </script>
+
+<script type="importmap">
+{ "imports": {
+  "three": "https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js",
+  "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"
+} }
+</script>
+<script type="module">
+import * as THREE from "three";
+import { RoomEnvironment } from "three/addons/environments/RoomEnvironment.js";
+
+/* ================= settings you can change ================= */
+// Messages are delivered by FormSubmit (free, no account). Put the address that should receive them here.
+// The first message ever sent makes FormSubmit email you an "activate" link - click it once.
+const SEND_TO_EMAIL = "Alaminhossen280230@gmail.com";
+const HOME_PAGE = "./index.html";
+const FEEL = {
+  BLINK_MIN: 1.8, BLINK_MAX: 5,   // seconds between blinks
+  EYE_FOLLOW: 0.075,              // how far the pupils travel
+  BOX_SPRING: 30, BOX_DAMP: 6,    // how the postbox swings back after a drag
+  LOOK_RANGE: 0.38,               // how far you can look around inside
+  LANTERN_K: 9, LANTERN_DAMP: 0.5,
+};
+const reduceMotion = matchMedia("(prefers-reduced-motion: reduce)").matches;
+const $ = (id) => document.getElementById(id);
+const clamp = (v, a, b) => Math.min(b, Math.max(a, v));
+const lerp = (a, b, t) => a + (b - a) * t;
+const ease = (t) => t * t * (3 - 2 * t);
+
+/* ================= sound (starts on the first tap) ================= */
+let ac = null, master = null, muted = false, audioUnlocked = false;
+addEventListener("pointerdown", () => { audioUnlocked = true; }, { capture: true });
+addEventListener("keydown", () => { audioUnlocked = true; }, { capture: true });
+function audio() { if (!audioUnlocked || muted || document.hidden) return null; if (!ac) { try { ac = new (window.AudioContext || window.webkitAudioContext)(); } catch (e) {} } if (ac && ac.state === "suspended") ac.resume(); if (ac && !master) { master = ac.createGain(); master.gain.value = 0.6; const limit = ac.createDynamicsCompressor(); limit.threshold.value = -9; limit.knee.value = 6; limit.ratio.value = 12; master.connect(limit).connect(ac.destination); } return ac; }
+function tone(f0, f1, dur, type = "sine", vol = 0.12, delay = 0) {
+  const a = audio(); if (!a) return; const t = a.currentTime + delay;
+  const o = a.createOscillator(), g = a.createGain(); o.type = type;
+  o.frequency.setValueAtTime(f0, t); o.frequency.exponentialRampToValueAtTime(Math.max(20, f1), t + dur);
+  g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(vol, t + 0.012); g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+  o.connect(g).connect(master); o.start(t); o.stop(t + dur + 0.05);
+}
+function noise(dur, freq, q, vol, delay = 0, sweep = 1) {
+  const a = audio(); if (!a) return; const t = a.currentTime + delay;
+  const buf = a.createBuffer(1, Math.ceil(a.sampleRate * dur), a.sampleRate), d = buf.getChannelData(0);
+  for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
+  const s = a.createBufferSource(); s.buffer = buf;
+  const f = a.createBiquadFilter(); f.type = "bandpass"; f.Q.value = q;
+  f.frequency.setValueAtTime(freq, t); f.frequency.exponentialRampToValueAtTime(freq * sweep, t + dur);
+  const g = a.createGain(); g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(vol, t + dur * 0.25); g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+  s.connect(f).connect(g).connect(master); s.start(t);
+}
+const sfx = {
+  knock: () => { tone(420, 180, 0.09, "triangle", 0.2); noise(0.05, 1800, 2, 0.12); },
+  creak: () => { tone(95, 150, 0.45, "sawtooth", 0.035); noise(0.4, 900, 8, 0.05, 0, 1.8); },
+  whoosh: () => noise(0.7, 500, 1.2, 0.16, 0, 4),
+  clack: () => { tone(900, 500, 0.05, "square", 0.05); noise(0.06, 3000, 3, 0.1); },
+  chime: () => [660, 880, 1320, 1760].forEach((f, i) => tone(f, f, 0.9, "sine", 0.09, i * 0.09)),
+  ting: () => tone(1250, 1180, 0.7, "sine", 0.08),
+  nope: () => tone(220, 150, 0.2, "triangle", 0.12),
+};
+
+/* ================= renderer ================= */
+const stage = $("stage");
+const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true, powerPreference: "high-performance" });
+renderer.setPixelRatio(Math.min(devicePixelRatio, 1.5));
+renderer.setClearColor(0x000000, 0);
+renderer.toneMapping = THREE.ACESFilmicToneMapping;
+renderer.toneMappingExposure = 1.05;
+renderer.shadowMap.enabled = true;
+renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+stage.appendChild(renderer.domElement);
+const canvas = renderer.domElement;
+
+const scene = new THREE.Scene();
+scene.environment = new THREE.PMREMGenerator(renderer).fromScene(new RoomEnvironment(), 0.04).texture;
+const camera = new THREE.PerspectiveCamera(30, 1, 0.05, 100);
+
+/* ================= textures + materials ================= */
+function canvasTex(w, h, draw, repeat) {
+  const c = document.createElement("canvas"); c.width = w; c.height = h; draw(c.getContext("2d"), w, h);
+  const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4;
+  if (repeat) { t.wrapS = t.wrapT = THREE.RepeatWrapping; t.repeat.set(repeat[0], repeat[1]); }
+  return t;
+}
+function woodDraw(g, w, h) {
+  g.fillStyle = "#ecd9b6"; g.fillRect(0, 0, w, h);
+  for (let i = 0; i < 150; i++) {
+    const y = Math.random() * h, a = 0.04 + Math.random() * 0.12, amp = 2 + Math.random() * 5, ph = Math.random() * 6;
+    g.strokeStyle = `rgba(${120 + Math.random() * 40 | 0},${78 + Math.random() * 25 | 0},40,${a})`; g.lineWidth = 0.6 + Math.random() * 1.8;
+    g.beginPath(); for (let x = 0; x <= w; x += 16) g.lineTo(x, y + Math.sin(x / w * Math.PI * 2 + ph) * amp); g.stroke();
+  }
+  for (let i = 0; i < 4; i++) { // knots
+    const x = Math.random() * w, y = Math.random() * h;
+    for (let r = 10; r > 1; r -= 2.5) { g.strokeStyle = "rgba(110,70,35,.16)"; g.beginPath(); g.ellipse(x, y, r * 2, r, 0, 0, 7); g.stroke(); }
+  }
+}
+const woodTex = canvasTex(512, 512, woodDraw, [0.6, 0.6]);
+const plankTex = canvasTex(512, 512, (g, w, h) => { // vertical planks for the room
+  woodDraw(g, w, h);
+  for (let x = 0; x < w; x += 64) { g.fillStyle = "rgba(70,40,15,.35)"; g.fillRect(x, 0, 2, h); g.fillStyle = "rgba(255,245,220,.25)"; g.fillRect(x + 2, 0, 1.5, h); }
+}, [1, 1]);
+plankTex.rotation = Math.PI / 2;
+const wood = (color, rough = 0.78, map = woodTex) => new THREE.MeshStandardMaterial({ map, color, roughness: rough, metalness: 0 });
+const M = {
+  pine: wood(0xf6dfb6), pineD: wood(0xd9b684), oak: wood(0xb78a58), walnut: wood(0x6e472b, 0.7), dark: wood(0x3d2616, 0.7),
+  shingle: wood(0xffffff, 0.85), wall: wood(0xf0d2a0, 0.8, plankTex),
+  brass: new THREE.MeshStandardMaterial({ color: 0xe1b666, roughness: 0.38, metalness: 0.7, emissive: 0x765016, emissiveIntensity: 0.12 }),
+  black: new THREE.MeshStandardMaterial({ color: 0x120b06, roughness: 1 }),
+  white: new THREE.MeshStandardMaterial({ color: 0xfffdf6, roughness: 0.25 }),
+  pupil: new THREE.MeshStandardMaterial({ color: 0x1b1410, roughness: 0.15 }),
+  glass: new THREE.MeshStandardMaterial({ color: 0xbfd9e6, roughness: 0.1, metalness: 0.2 }),
+};
+function box(parent, w, h, d, mat, x = 0, y = 0, z = 0, shadow = true) {
+  const m = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), mat); m.position.set(x, y, z);
+  m.castShadow = shadow; m.receiveShadow = shadow; parent.add(m); return m;
+}
+
+/* ================= OUTSIDE: the postbox ================= */
+const outside = new THREE.Group(); scene.add(outside);
+outside.add(new THREE.HemisphereLight(0xfff6e4, 0xd9cdb6, 1.1));
+const sun = new THREE.DirectionalLight(0xffefd6, 2.5); sun.position.set(-4, 8, 7); sun.castShadow = true;
+sun.shadow.mapSize.set(1024, 1024); Object.assign(sun.shadow.camera, { left: -4, right: 4, top: 5, bottom: -2, near: 1, far: 25 });
+sun.shadow.bias = -0.0006; sun.shadow.normalBias = 0.03; sun.shadow.radius = 5; outside.add(sun);
+const ground = new THREE.Mesh(new THREE.PlaneGeometry(30, 30), new THREE.ShadowMaterial({ opacity: 0.2 }));
+ground.rotation.x = -Math.PI / 2; ground.receiveShadow = true; outside.add(ground);
+
+const post = new THREE.Group(); outside.add(post);      // everything that turns / hops
+const BW = 1.0, BH = 2.2, BD = 0.75, RIDGE = 3.2;        // half width, wall height, half depth, ridge height
+{ // house-shaped body
+  const s = new THREE.Shape(); s.moveTo(-BW, 0); s.lineTo(BW, 0); s.lineTo(BW, BH); s.lineTo(0, RIDGE); s.lineTo(-BW, BH); s.closePath();
+  const g = new THREE.ExtrudeGeometry(s, { depth: BD * 2, bevelEnabled: true, bevelSize: 0.025, bevelThickness: 0.025, bevelSegments: 2 });
+  g.translate(0, 0, -BD);
+  const body = new THREE.Mesh(g, M.pine); body.castShadow = body.receiveShadow = true; post.add(body);
+  box(post, BW * 2 + 0.12, 0.12, BD * 2 + 0.12, M.pineD, 0, 0.06, 0);
+}
+{ // roof with staggered shingles
+  const slope = Math.hypot(1.32, 1.32);
+  const shGeo = new THREE.BoxGeometry(0.36, 0.05, 0.33);
+  const dummy = new THREE.Object3D(), col = new THREE.Color();
+  for (const side of [0, 1]) {
+    const flip = new THREE.Group(); flip.rotation.y = side * Math.PI; post.add(flip);
+    const r = new THREE.Group(); r.position.set(0, RIDGE + 0.1, 0); r.rotation.z = -Math.PI / 4; flip.add(r);
+    box(r, slope, 0.09, BD * 2 + 0.5, M.oak, slope / 2, 0, 0);
+    const rows = 6, cols = 6, inst = new THREE.InstancedMesh(shGeo, M.shingle, rows * cols + rows);
+    let n = 0;
+    for (let i = 0; i < rows; i++) {
+      const off = i % 2 ? 0.165 : 0, count = cols + (i % 2 ? 1 : 0);
+      for (let j = 0; j < count; j++) {
+        dummy.position.set(0.17 + i * 0.3, 0.085, -0.83 - off + j * 0.333);
+        dummy.rotation.set((Math.random() - 0.5) * 0.04, 0, -0.09); dummy.scale.set(1, 1, i % 2 && (j === 0 || j === count - 1) ? 0.5 : 0.96);
+        if (i % 2 && j === 0) dummy.position.z = -0.915; if (i % 2 && j === count - 1) dummy.position.z = 0.915;
+        dummy.updateMatrix(); inst.setMatrixAt(n, dummy.matrix);
+        const v = 0.62 + Math.random() * 0.22; inst.setColorAt(n, col.setRGB(v * 0.95, v * 0.72, v * 0.5)); n++;
+      }
+    }
+    inst.count = n; inst.castShadow = inst.receiveShadow = true; r.add(inst);
+  }
+  const cap = box(post, 0.16, 0.16, BD * 2 + 0.56, M.walnut, 0, RIDGE + 0.17, 0); cap.rotation.z = Math.PI / 4;
+}
+// eyes
+const eyes = new THREE.Group(); eyes.position.set(0, 2.52, BD + 0.03); post.add(eyes);
+const pupils = [];
+for (const sx of [-1, 1]) {
+  const e = new THREE.Group(); e.position.x = sx * 0.2; eyes.add(e);
+  const w = new THREE.Mesh(new THREE.SphereGeometry(0.17, 24, 18), M.white); w.scale.z = 0.55; w.castShadow = true; e.add(w);
+  const p = new THREE.Group(); p.position.z = 0.13; e.add(p); pupils.push(p);
+  const pm = new THREE.Mesh(new THREE.SphereGeometry(0.085, 18, 14), M.pupil); pm.scale.z = 0.45; p.add(pm);
+  const hl = new THREE.Mesh(new THREE.SphereGeometry(0.026, 10, 8), new THREE.MeshBasicMaterial({ color: 0xffffff })); hl.position.set(0.03, 0.035, 0.035); p.add(hl);
+}
+const brows = [-1, 1].map((sx) => { const b = box(post, 0.2, 0.035, 0.03, M.walnut, sx * 0.21, 2.76, BD + 0.03, false); b.rotation.z = -sx * 0.18; return b; });
+// mail flap (hinged at the top) + slot behind it
+const FLAP = new THREE.Vector3(0.22, 1.72, BD + 0.03);
+box(post, 0.84, 0.5, 0.06, M.walnut, FLAP.x, FLAP.y - 0.27, BD + 0.005, false);
+box(post, 0.72, 0.4, 0.08, M.black, FLAP.x, FLAP.y - 0.27, BD + 0.008, false);
+const flap = new THREE.Group(); flap.position.copy(FLAP); flap.position.z += 0.06; post.add(flap);
+{ const h = new THREE.Mesh(new THREE.CylinderGeometry(0.035, 0.035, 0.86, 12), M.brass); h.rotation.z = Math.PI / 2; h.castShadow = true; flap.add(h);
+  box(flap, 0.84, 0.5, 0.035, M.brass, 0, -0.26, 0);
+  box(flap, 0.3, 0.05, 0.05, M.brass, 0, -0.45, 0.03); }
+const labelTex = canvasTex(256, 160, (g, w, h) => {
+  g.fillStyle = "#f6ecd4"; g.fillRect(0, 0, w, h); g.strokeStyle = "#8a6a3c"; g.lineWidth = 4; g.strokeRect(6, 6, w - 12, h - 12);
+  g.fillStyle = "#4a3320"; g.textAlign = "center"; g.font = "600 22px Georgia"; g.fillText("COLLECTION TIMES", w / 2, 44);
+  g.font = "18px Georgia"; g.fillText("Every day · any time", w / 2, 82); g.fillText("Letters welcome", w / 2, 112);
+});
+{ const l = new THREE.Mesh(new THREE.PlaneGeometry(0.72, 0.42), new THREE.MeshStandardMaterial({ map: labelTex, roughness: 0.9 })); l.position.set(FLAP.x, 1.0, BD + 0.032); post.add(l); }
+box(post, 0.74, 0.2, 0.05, M.walnut, FLAP.x, 0.5, BD + 0.005, false);
+box(post, 0.6, 0.1, 0.06, M.black, FLAP.x, 0.5, BD + 0.008, false);
+{ // little front window
+  const w = new THREE.Group(); w.position.set(-0.58, 1.35, BD + 0.02); post.add(w);
+  box(w, 0.36, 0.6, 0.05, M.walnut, 0, 0, 0, false); box(w, 0.28, 0.52, 0.06, M.glass, 0, 0, 0, false);
+  box(w, 0.03, 0.52, 0.07, M.walnut, 0, 0, 0, false); box(w, 0.28, 0.03, 0.07, M.walnut, 0, 0.09, 0, false); box(w, 0.28, 0.03, 0.07, M.walnut, 0, -0.09, 0, false);
+}
+// envelope + confetti for the "delivered" moment
+const envTex = canvasTex(256, 170, (g, w, h) => {
+  g.fillStyle = "#fbf3df"; g.fillRect(0, 0, w, h); g.strokeStyle = "rgba(120,90,50,.55)"; g.lineWidth = 3;
+  g.beginPath(); g.moveTo(0, 0); g.lineTo(w / 2, h * 0.58); g.lineTo(w, 0); g.moveTo(0, h); g.lineTo(w * 0.4, h * 0.46); g.moveTo(w, h); g.lineTo(w * 0.6, h * 0.46); g.stroke();
+  g.strokeRect(1.5, 1.5, w - 3, h - 3);
+});
+const envelope = new THREE.Group(); envelope.visible = false; outside.add(envelope);
+{ const paper = new THREE.MeshStandardMaterial({ map: envTex, roughness: 0.85 });
+  const e = new THREE.Mesh(new THREE.BoxGeometry(0.9, 0.6, 0.03), [M.white, M.white, M.white, M.white, paper, paper]); e.castShadow = true; envelope.add(e);
+  const seal = new THREE.Mesh(new THREE.CylinderGeometry(0.085, 0.085, 0.03, 20), new THREE.MeshStandardMaterial({ color: 0xb8842c, roughness: 0.35, metalness: 0.7 }));
+  seal.rotation.x = Math.PI / 2; seal.position.set(0, 0.04, 0.025); envelope.add(seal); }
+const CONF = 110, confPos = new Float32Array(CONF * 3), confVel = new Float32Array(CONF * 3);
+const confGeo = new THREE.BufferGeometry(); confGeo.setAttribute("position", new THREE.BufferAttribute(confPos, 3));
+const confetti = new THREE.Points(confGeo, new THREE.PointsMaterial({ color: 0xe0b24a, size: 0.07, transparent: true, opacity: 0 }));
+confetti.frustumCulled = false; outside.add(confetti);
+let confLife = 0;
+const trailGeo = new THREE.BufferGeometry();
+const trailPositions = new Float32Array(48 * 3); trailGeo.setAttribute("position", new THREE.BufferAttribute(trailPositions, 3));
+const trail = new THREE.Line(trailGeo, new THREE.LineBasicMaterial({ color: 0xdbad55, transparent: true, opacity: 0.85, depthWrite: false })); trail.visible = false; trail.frustumCulled = false; outside.add(trail);
+function burst(at) {
+  for (let i = 0; i < CONF; i++) {
+    confPos.set([at.x, at.y, at.z], i * 3);
+    const a = Math.random() * Math.PI * 2, s = 1 + Math.random() * 3.2;
+    confVel.set([Math.cos(a) * s, 1.5 + Math.random() * 3.5, Math.sin(a) * s * 0.6 + 1], i * 3);
+  }
+  confLife = 2.4;
+}
+
+/* ================= INSIDE: the room ================= */
+const inside = new THREE.Group(); inside.visible = false; scene.add(inside);
+const RW = 1.35, RH = 2.2, RR = 3.55, RZ = -4.6; // half width, wall height, ridge height, back wall z
+inside.add(new THREE.HemisphereLight(0xffe2b0, 0x5a3516, 0.38));
+const winLight = new THREE.DirectionalLight(0xffdca0, 0.8); winLight.position.set(-4, 3, -1); inside.add(winLight);
+{
+  const plane = (w, h, mat) => new THREE.Mesh(new THREE.PlaneGeometry(w, h), mat);
+  const floorMat = wood(0xe7c994, 0.6, plankTex.clone()); floorMat.map.rotation = 0; floorMat.map.repeat.set(1.2, 2);
+  const floor = plane(RW * 2, 6.5, floorMat); floor.rotation.x = -Math.PI / 2; floor.position.set(0, 0, RZ / 2 + 1); inside.add(floor);
+  const sideMat = wood(0xefd0a0, 0.8, plankTex.clone()); sideMat.map.repeat.set(3, 1);
+  for (const sx of [-1, 1]) { const w = plane(6.5, RH, sideMat); w.rotation.y = -sx * Math.PI / 2; w.position.set(sx * RW, RH / 2, RZ / 2 + 1); inside.add(w); }
+  const s = new THREE.Shape(); s.moveTo(-RW, 0); s.lineTo(RW, 0); s.lineTo(RW, RH); s.lineTo(0, RR); s.lineTo(-RW, RH); s.closePath();
+  const backMat = wood(0xf2d5a6, 0.8, plankTex.clone()); backMat.map.repeat.set(0.9, 0.5);
+  const back = new THREE.Mesh(new THREE.ShapeGeometry(s), backMat); back.position.z = RZ; inside.add(back);
+  // roof boards, rafters, ties, beams
+  const sl = Math.hypot(RW, RR - RH), ang = Math.atan2(RR - RH, RW);
+  for (const sx of [-1, 1]) {
+    const r = new THREE.Group(); r.position.set(sx * RW / 2, (RH + RR) / 2, RZ / 2 + 1); r.rotation.z = -sx * ang; inside.add(r);
+    box(r, sl + 0.1, 0.04, 6.5, M.oak, 0, 0.07, 0, false);
+    for (let z = -2.6; z <= 2.7; z += 0.95) box(r, sl + 0.05, 0.13, 0.11, M.pine, 0, -0.04, z, false);
+    for (const px of [-0.45, 0.25]) box(r, 0.08, 0.06, 6.5, M.pineD, px, 0.02, 0, false);
+    box(inside, 0.16, 0.16, 6.5, M.pine, sx * (RW - 0.08), RH, RZ / 2 + 1, false);
+    box(inside, 0.05, 0.22, 6.5, M.walnut, sx * (RW - 0.025), 0.11, RZ / 2 + 1, false);
+  }
+  box(inside, 0.13, 0.18, 6.5, M.pine, 0, RR - 0.12, RZ / 2 + 1, false);
+  for (const z of [-0.9, -2.8, -4.5]) box(inside, 1.5, 0.11, 0.1, M.pine, 0, RH + 0.62, z, false);
+  box(inside, RW * 2, 0.14, 0.1, M.pine, 0, RH, RZ + 0.05, false);
+  box(inside, RW * 2, 0.22, 0.05, M.walnut, 0, 0.11, RZ + 0.025, false);
+  // the mail slot seen from inside (back wall)
+  const sg = new THREE.Group(); sg.position.set(0, 1.55, RZ + 0.01); inside.add(sg);
+  box(sg, 1.0, 0.62, 0.06, M.walnut, 0, 0, 0, false); box(sg, 0.84, 0.46, 0.08, M.dark, 0, 0, 0, false);
+  box(sg, 0.64, 0.28, 0.1, M.black, 0, 0, 0, false);
+  for (const [x, y] of [[-0.46, 0], [0.46, 0], [0, 0.27], [0, -0.27]]) { const b = new THREE.Mesh(new THREE.SphereGeometry(0.018, 8, 6), M.brass); b.position.set(x, y, 0.035); sg.add(b); }
+  // window on the left wall + light shafts
+  const wg = new THREE.Group(); wg.position.set(-RW + 0.01, 1.3, -2.9); wg.rotation.y = Math.PI / 2; inside.add(wg);
+  box(wg, 0.62, 1.0, 0.07, M.walnut, 0, 0, 0, false);
+  const paneMat = new THREE.MeshBasicMaterial({ color: 0xfff1cf, toneMapped: false });
+  for (const px of [-0.14, 0.14]) for (const py of [-0.23, 0.23]) { const p = plane(0.22, 0.4, paneMat); p.position.set(px, py, 0.04); wg.add(p); }
+  const shaftTex = canvasTex(64, 64, (g, w, h) => { const gr = g.createLinearGradient(0, 0, w, 0); gr.addColorStop(0, "rgba(255,225,160,.75)"); gr.addColorStop(1, "rgba(255,225,160,0)"); g.fillStyle = gr; g.fillRect(0, 0, w, h); });
+  const shaftMat = new THREE.MeshBasicMaterial({ map: shaftTex, transparent: true, opacity: 0.13, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide });
+  for (const dz of [-0.14, 0.14]) { const sh = plane(1.9, 0.75, shaftMat); sh.position.set(-RW + 0.85, 0.85, -2.9 + dz); sh.rotation.z = -0.52; inside.add(sh); }
+  const patchTex = canvasTex(128, 128, (g, w, h) => { g.fillStyle = "rgba(255,226,160,.9)"; for (const x of [10, 68]) for (const y of [10, 68]) g.fillRect(x, y, 50, 50); g.filter = "blur(6px)"; g.drawImage(g.canvas, 0, 0); });
+  const patch = plane(1.0, 1.1, new THREE.MeshBasicMaterial({ map: patchTex, transparent: true, opacity: 0.22, blending: THREE.AdditiveBlending, depthWrite: false }));
+  patch.rotation.x = -Math.PI / 2; patch.rotation.z = 0.25; patch.position.set(-0.35, 0.012, -2.75); inside.add(patch);
+}
+// lantern on a chain
+const lantern = new THREE.Group(); lantern.position.set(-0.25, RR - 0.55, -3.15); inside.add(lantern);
+const lampGlass = new THREE.MeshStandardMaterial({ color: 0xffd98a, emissive: 0xffb04a, emissiveIntensity: 1.5, roughness: 0.4 });
+const lampLight = new THREE.PointLight(0xffb45e, 1.4, 9, 1.8);
+{
+  const ch = new THREE.Mesh(new THREE.CylinderGeometry(0.012, 0.012, 0.5, 6), M.brass); ch.position.y = -0.25; lantern.add(ch);
+  const L = new THREE.Group(); L.position.y = -0.72; lantern.add(L);
+  const top = new THREE.Mesh(new THREE.ConeGeometry(0.24, 0.16, 6), M.brass); top.position.y = 0.21; L.add(top);
+  const ring = new THREE.Mesh(new THREE.TorusGeometry(0.045, 0.012, 6, 14), M.brass); ring.position.y = 0.32; L.add(ring);
+  const gl = new THREE.Mesh(new THREE.CylinderGeometry(0.18, 0.14, 0.3, 6), lampGlass); L.add(gl);
+  const bot = new THREE.Mesh(new THREE.CylinderGeometry(0.15, 0.11, 0.05, 6), M.brass); bot.position.y = -0.17; L.add(bot);
+  for (let i = 0; i < 6; i++) { const a = i / 6 * Math.PI * 2 + Math.PI / 6; const b = box(L, 0.018, 0.32, 0.018, M.brass, Math.cos(a) * 0.165, 0, Math.sin(a) * 0.165, false); b.rotation.y = -a; }
+  lampLight.position.y = 0; L.add(lampLight);
+  const glowTex = canvasTex(128, 128, (g, w) => { const gr = g.createRadialGradient(w / 2, w / 2, 0, w / 2, w / 2, w / 2); gr.addColorStop(0, "rgba(255,210,130,.9)"); gr.addColorStop(0.3, "rgba(255,180,90,.35)"); gr.addColorStop(1, "rgba(255,170,80,0)"); g.fillStyle = gr; g.fillRect(0, 0, w, w); });
+  const glow = new THREE.Sprite(new THREE.SpriteMaterial({ map: glowTex, blending: THREE.AdditiveBlending, depthWrite: false, transparent: true })); glow.scale.set(1.7, 1.7, 1); L.add(glow);
+  lantern.userData = { L, glow };
+}
+let lampOn = 1, lampAng = 0.12, lampVel = 0;
+// writing desk: the HTML form is glued onto this board every frame
+const desk = new THREE.Group(); desk.position.set(0.19, 0.15, -2.2); desk.scale.setScalar(0.72); desk.rotation.y = -0.23; inside.add(desk);
+const BOARD_W = 1.3, BOARD_L = 1.6;
+const board = new THREE.Group(); board.position.set(0, 1.0, 0); board.rotation.x = 0.86; desk.add(board);
+box(board, BOARD_W, 0.07, BOARD_L, M.pine, 0, 0, 0, false);
+for (const sx of [-1, 1]) {
+  box(board, 0.055, 0.095, BOARD_L + 0.08, M.walnut, sx * (BOARD_W / 2 + 0.02), -0.01, 0, false);
+  for (const sz of [-1, 1]) { const bolt = new THREE.Mesh(new THREE.SphereGeometry(0.018, 8, 6), M.brass); bolt.position.set(sx * (BOARD_W / 2 + 0.02), 0.044, sz * (BOARD_L / 2 - 0.05)); board.add(bolt); }
+}
+box(board, BOARD_W + 0.1, 0.095, 0.055, M.walnut, 0, -0.01, -BOARD_L / 2 - 0.02, false);
+box(board, BOARD_W + 0.06, 0.1, 0.07, M.pineD, 0, 0.0, BOARD_L / 2 + 0.02, false);
+for (const sx of [-1, 1]) {
+  box(desk, 0.09, 1.5, 0.09, M.pineD, sx * 0.55, 0.75, -0.42, false);
+  box(desk, 0.09, 0.5, 0.09, M.pineD, sx * 0.55, 0.25, 0.42, false);
+  box(desk, 0.11, 0.09, 1.15, M.pineD, sx * 0.55, 0.045, 0, false);
+  const br = box(desk, 0.07, 1.0, 0.07, M.pine, sx * 0.55, 0.62, -0.02, false); br.rotation.x = -0.75;
+}
+box(desk, 1.1, 0.07, 0.07, M.pineD, 0, 0.3, -0.42, false);
+// floating dust in the lantern light
+const DUST = 60, dustPos = new Float32Array(DUST * 3);
+for (let i = 0; i < DUST; i++) dustPos.set([(Math.random() - 0.5) * 2.4, 0.3 + Math.random() * 2.6, -0.6 - Math.random() * 3.6], i * 3);
+const dustGeo = new THREE.BufferGeometry(); dustGeo.setAttribute("position", new THREE.BufferAttribute(dustPos, 3));
+inside.add(new THREE.Points(dustGeo, new THREE.PointsMaterial({ color: 0xffe2a8, size: 0.022, transparent: true, opacity: 0.55, depthWrite: false })));
+
+/* ================= state, tweens, camera ================= */
+let mode = "out", sending = false;           // "out" | "in" | "busy"
+let W = 1, H = 1, t0 = performance.now() / 1000;
+const tweens = [];
+function tween(dur, fn, done) { return new Promise((res) => tweens.push({ t: 0, dur: reduceMotion ? Math.min(dur, 0.25) : dur, fn, done: () => { done && done(); res(); } })); }
+const wait = (s) => tween(s, () => {});
+const fade = $("fade"), bubble = $("bubble"), deskEl = $("desk"), statusEl = $("status"), sendBtn = $("send");
+
+const S = { flap: 0, zoom: 0, yaw: 0, yawVel: 0, yawBase: 0.42, hop: 0, squash: 0, happy: 0, blink: 0, nextBlink: 2, lookX: 0, lookY: 0, focus: 0, focusT: 0 };
+const pointer = new THREE.Vector2(0, 0.2);
+const outPos = new THREE.Vector3(), outTarget = new THREE.Vector3(0, 1.75, 0);
+const v1 = new THREE.Vector3(), v2 = new THREE.Vector3(), v3 = new THREE.Vector3();
+
+function resize() {
+  W = innerWidth; H = Math.round(window.visualViewport?.height || innerHeight); stage.style.height = H + "px"; renderer.setSize(W, H); camera.aspect = W / H;
+  const need = Math.max(4.6, 3.3 / camera.aspect / 0.62);            // visible height that fits the box
+  outPos.set(0, 2.25, need / 2 / Math.tan(THREE.MathUtils.degToRad(15)));
+}
+addEventListener("resize", resize); window.visualViewport?.addEventListener("resize", resize); resize();
+
+function updateCamera() {
+  if (inside.visible) {
+    const portrait = camera.aspect < 0.9;
+    camera.fov = portrait ? 58 : 44;
+    const halfFov = Math.tan(THREE.MathUtils.degToRad(camera.fov / 2));
+    const dist = 0.72 * Math.max(2.0, 0.83 / (halfFov * camera.aspect), 1.14 / halfFov);
+    v1.set(S.lookX * 0.2, 1.8 + S.lookY * 0.14, portrait ? 0.85 : 1.2);
+    v2.set(S.lookX * 0.12, 1.55 + S.lookY * 0.1, -3.0);
+    board.getWorldPosition(v3);
+    const n = new THREE.Vector3(0, 1, 0).transformDirection(board.matrixWorld);
+    const f = ease(S.focus);
+    camera.position.copy(v1).lerp(v3.clone().addScaledVector(n, dist), f);
+    camera.lookAt(v2.lerp(v3, f));
+  } else {
+    camera.fov = 30;
+    post.localToWorld(v1.copy(FLAP).add(v2.set(0, -0.27, 0)));
+    const z = ease(S.zoom);
+    camera.position.copy(outPos).lerp(v2.copy(v1).add(v3.set(0.15, 0.05, 0.9)), z);
+    camera.lookAt(v3.copy(outTarget).lerp(v1, z));
+  }
+  camera.updateProjectionMatrix(); camera.updateMatrixWorld();
+}
+function toScreen(v) { v.project(camera); return [(v.x + 1) / 2 * W, (1 - v.y) / 2 * H, v.z]; }
+
+/* glue the HTML form onto the 3D board (4-corner perspective transform) */
+function solve8(A, b) {
+  for (let i = 0; i < 8; i++) {
+    let p = i; for (let r = i + 1; r < 8; r++) if (Math.abs(A[r][i]) > Math.abs(A[p][i])) p = r;
+    [A[i], A[p]] = [A[p], A[i]]; [b[i], b[p]] = [b[p], b[i]];
+    for (let r = i + 1; r < 8; r++) { const f = A[r][i] / A[i][i]; for (let c = i; c < 8; c++) A[r][c] -= f * A[i][c]; b[r] -= f * b[i]; }
+  }
+  const x = new Array(8);
+  for (let i = 7; i >= 0; i--) { let s = b[i]; for (let c = i + 1; c < 8; c++) s -= A[i][c] * x[c]; x[i] = s / A[i][i]; }
+  return x;
+}
+const FW = 520, FH = 640, corners = [[-1, -1], [1, -1], [-1, 1], [1, 1]], src = [[0, 0], [FW, 0], [0, FH], [FW, FH]];
+function glueForm() {
+  const A = [], b = [];
+  for (let i = 0; i < 4; i++) {
+    board.localToWorld(v1.set(corners[i][0] * (BOARD_W / 2 - 0.02), 0.037, corners[i][1] * (BOARD_L / 2 - 0.02)));
+    const [u, v, z] = toScreen(v1); if (z > 1) { deskEl.style.visibility = "hidden"; return; }
+    const [x, y] = src[i];
+    A.push([x, y, 1, 0, 0, 0, -u * x, -u * y]); b.push(u);
+    A.push([0, 0, 0, x, y, 1, -v * x, -v * y]); b.push(v);
+  }
+  const h = solve8(A, b);
+  deskEl.style.visibility = "visible";
+  deskEl.style.transform = `matrix3d(${h[0]},${h[3]},0,${h[6]},${h[1]},${h[4]},0,${h[7]},0,0,1,0,${h[2]},${h[5]},0,1)`;
+}
+
+/* ================= going in and out ================= */
+async function goInside() {
+  if (mode !== "out") return; mode = "busy"; document.body.classList.add("busy");
+  bubble.classList.add("off"); sfx.knock(); sfx.creak();
+  S.squash = 1;
+  await tween(0.4, (t) => { S.flap = ease(t); });
+  sfx.whoosh();
+  await tween(0.85, (t) => { S.zoom = t; fade.style.opacity = clamp((t - 0.35) / 0.55, 0, 1); });
+  outside.visible = false; inside.visible = true; document.body.classList.add("inside");
+  scene.environmentIntensity = 0.12; renderer.toneMappingExposure = 0.78; S.lookX = S.lookY = 0; S.focus = S.focusT = 0; lampVel = 1.1;
+  await tween(0.6, (t) => { fade.style.opacity = 1 - t; });
+  mode = "in"; document.body.classList.remove("busy");
+}
+async function goOutside() {
+  if (mode !== "in") return; mode = "busy";
+  document.activeElement && document.activeElement.blur && document.activeElement.blur(); S.focusT = 0;
+  sfx.whoosh();
+  await tween(0.4, (t) => { fade.style.opacity = t; });
+  inside.visible = false; outside.visible = true; document.body.classList.remove("inside");
+  scene.environmentIntensity = 0.55; renderer.toneMappingExposure = 1.05; S.zoom = 0;
+  await tween(0.5, (t) => { fade.style.opacity = 1 - t; S.flap = 1 - ease(t); });
+  sfx.clack(); bubble.classList.remove("off"); mode = "out"; document.body.classList.remove("busy");
+}
+async function deliver() {          // the envelope flies into the slot
+  mode = "busy"; document.body.classList.add("busy"); bubble.classList.add("off");
+  await tween(0.3, (t) => { S.flap = ease(t) * 1.15; }); sfx.creak();
+  const start = new THREE.Vector3(-2.4, -0.6, 3.2), mid = new THREE.Vector3(2.6, 3.4, 2.6), end = new THREE.Vector3();
+  envelope.visible = true; trail.visible = !reduceMotion; sfx.whoosh();
+  await tween(1.25, (t) => {
+    post.localToWorld(end.copy(FLAP).add(v2.set(0, -0.3, -0.05)));
+    const e = ease(t), k = 1 - e;
+    envelope.position.set(k * k * start.x + 2 * k * e * mid.x + e * e * end.x, k * k * start.y + 2 * k * e * mid.y + e * e * end.y, k * k * start.z + 2 * k * e * mid.z + e * e * end.z);
+    for (let i = 0; i < 48; i++) {
+      const a = Math.max(0, e - 0.36) + Math.min(e, 0.36) * i / 47, b = 1 - a;
+      trailPositions.set([b*b*start.x + 2*b*a*mid.x + a*a*end.x, b*b*start.y + 2*b*a*mid.y + a*a*end.y, b*b*start.z + 2*b*a*mid.z + a*a*end.z], i*3);
+    }
+    trailGeo.attributes.position.needsUpdate = true;
+    envelope.rotation.set(lerp(-0.9, -0.35, e), lerp(2.2, post.rotation.y, e), Math.sin(t * 9) * 0.25 * k);
+    envelope.scale.setScalar(lerp(1.5, 0.72, e) * (t > 0.86 ? 1 - (t - 0.86) / 0.14 * 0.9 : 1));
+    pointer.set(clamp(envelope.position.x / 2.5, -1, 1), clamp((envelope.position.y - 2) / 2, -1, 1));
+  });
+  envelope.visible = false; trail.visible = false; sfx.clack(); sfx.chime();
+  post.localToWorld(v1.copy(FLAP)); burst(v1); S.squash = 1.6; S.hop = 1; S.happy = 3.2;
+  bubble.textContent = "SENT!"; bubble.classList.add("sent"); bubble.classList.remove("off");
+  await tween(0.35, (t) => { S.flap = 1.15 * (1 - ease(t)); });
+  await wait(3);
+  bubble.classList.add("off"); await wait(0.3);
+  bubble.textContent = "Tap to open"; bubble.classList.remove("sent", "off"); mode = "out"; document.body.classList.remove("busy");
+}
+
+/* ================= the form ================= */
+const fields = { email: $("f-email"), subject: $("f-subject"), message: $("f-message") };
+Object.values(fields).forEach((el) => {
+  el.addEventListener("focus", () => { S.focusT = 1; document.body.classList.add("typing"); sfx.knock(); });
+  el.addEventListener("blur", () => { setTimeout(() => { if (!deskEl.contains(document.activeElement) || document.activeElement === sendBtn) { S.focusT = 0; document.body.classList.remove("typing"); } }, 60); });
+  el.addEventListener("input", () => { statusEl.textContent = ""; });
+});
+function checkForm() {
+  const email = fields.email.value.trim(), subject = fields.subject.value.trim(), message = fields.message.value.trim();
+  if (!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(email) || email.length > 200) return { error: "Please write a real email address.", el: fields.email };
+  if (!subject) return { error: "Add a subject.", el: fields.subject };
+  if (message.length < 2) return { error: "Write a little message first.", el: fields.message };
+  return { data: { email, subject, message } };
+}
+deskEl.addEventListener("submit", async (ev) => {
+  ev.preventDefault(); if (mode !== "in" || sending) return;
+  const r = checkForm();
+  if (r.error) { statusEl.textContent = r.error; sfx.nope(); r.el.focus(); return; }
+  if (!SEND_TO_EMAIL) { statusEl.textContent = "Sending isn't set up yet — no address to deliver to."; sfx.nope(); return; }
+  sending = true; sendBtn.disabled = true; statusEl.textContent = "Sealing your letter…"; sfx.clack();
+  try {
+    const res = await fetch("https://formsubmit.co/ajax/" + encodeURIComponent(SEND_TO_EMAIL), {
+      signal: AbortSignal.timeout(20000), method: "POST", headers: { "Content-Type": "application/json", Accept: "application/json" },
+      body: JSON.stringify({ email: r.data.email, _subject: r.data.subject, message: r.data.message, _template: "box" }),
+    });
+    const j = await res.json().catch(() => ({}));
+    if (!res.ok || String(j.success) !== "true") throw new Error("failed");
+    deskEl.reset(); statusEl.textContent = "";
+    await goOutside(); await deliver();
+  } catch (e) { statusEl.textContent = "The letter didn't go through. Please try again."; sfx.nope(); }
+  sending = false; sendBtn.disabled = false;
+});
+$("back").addEventListener("click", () => { if (sending) return; if (mode === "in") goOutside(); else if (mode === "out") location.href = HOME_PAGE; });
+
+/* ================= pointer ================= */
+const ray = new THREE.Raycaster(); let drag = null;
+function hit(ev, obj) { ray.setFromCamera(v2.set(ev.clientX / W * 2 - 1, -(ev.clientY / H) * 2 + 1), camera); return ray.intersectObject(obj, true).length > 0; }
+canvas.addEventListener("pointerdown", (ev) => { audio(); drag = { x: ev.clientX, y: ev.clientY, moved: 0, lx: ev.clientX, ly: ev.clientY }; canvas.setPointerCapture(ev.pointerId); if (document.activeElement && deskEl.contains(document.activeElement)) document.activeElement.blur(); });
+canvas.addEventListener("pointermove", (ev) => {
+  pointer.set(ev.clientX / W * 2 - 1, -(ev.clientY / H) * 2 + 1);
+  if (mode === "out") canvas.classList.toggle("pointing", !drag && hit(ev, post));
+  if (!drag) return;
+  const dx = ev.clientX - drag.lx, dy = ev.clientY - drag.ly; drag.lx = ev.clientX; drag.ly = ev.clientY; drag.moved += Math.abs(dx) + Math.abs(dy);
+  if (mode === "out") { S.yaw += dx * 0.009; S.yawVel = dx * 0.4; }
+  if (mode === "in") { S.lookX = clamp(S.lookX - dx / W * 1.2, -FEEL.LOOK_RANGE, FEEL.LOOK_RANGE); S.lookY = clamp(S.lookY - dy / H * 1.2, -FEEL.LOOK_RANGE, FEEL.LOOK_RANGE); lampVel += dx * 0.004; }
+});
+function release(ev) {
+  if (!drag) return; const tap = drag.moved < 9; drag = null;
+  if (!tap) { if (mode === "out") sfx.creak(); return; }
+  if (mode === "out" && hit(ev, post)) goInside();
+  else if (mode === "in" && hit(ev, lantern)) { lampVel += 2.6; lampOn = lampOn > 0.5 ? 0.25 : 1; sfx.ting(); }
+}
+canvas.addEventListener("pointerup", release); canvas.addEventListener("pointercancel", () => { drag = null; });
+
+/* ================= loop ================= */
+function frame() {
+  requestAnimationFrame(frame);
+  const now = performance.now() / 1000, dt = Math.min(now - t0, 0.05); t0 = now;
+  for (let i = tweens.length - 1; i >= 0; i--) { const w = tweens[i]; w.t = Math.min(1, w.t + dt / w.dur); w.fn(w.t); if (w.t >= 1) { tweens.splice(i, 1); w.done(); } }
+
+  if (outside.visible) {
+    // postbox: springs back to its resting angle, hops, breathes
+    if (!drag) { S.yawVel += (-FEEL.BOX_SPRING * S.yaw - FEEL.BOX_DAMP * S.yawVel) * dt; S.yaw += S.yawVel * dt; }
+    S.squash = Math.max(0, S.squash - dt * 3); S.hop = Math.max(0, S.hop - dt * 1.6);
+    const sq = Math.sin(S.squash * 9) * S.squash * 0.07, breathe = reduceMotion ? 0 : Math.sin(now * 1.6) * 0.008;
+    post.rotation.y = S.yawBase + S.yaw + (reduceMotion ? 0 : Math.sin(now * 0.7) * 0.035) - S.zoom * S.yawBase;
+    post.rotation.z = -S.yawVel * 0.012;
+    post.scale.set(1 - sq * 0.6, 1 + sq + breathe, 1 - sq * 0.6);
+    post.position.y = Math.abs(Math.sin(S.hop * Math.PI * 2)) * S.hop * 0.45;
+    flap.rotation.x = -S.flap * 1.25;
+    // eyes: follow the pointer, blink, squint when happy
+    S.nextBlink -= dt; if (S.nextBlink <= 0) { S.blink = 1; S.nextBlink = Math.random() < 0.25 ? 0.28 : lerp(FEEL.BLINK_MIN, FEEL.BLINK_MAX, Math.random()); }
+    S.blink = Math.max(0, S.blink - dt * 7); S.happy = Math.max(0, S.happy - dt);
+    const lid = Math.max(Math.sin(S.blink * Math.PI), S.happy > 0 ? 0.62 : 0);
+    eyes.scale.y = lerp(eyes.scale.y, 1 - lid * 0.9, 0.5);
+    const surprised = S.flap > 0.2 && S.happy <= 0 ? 0.06 : 0;
+    brows.forEach((b) => { b.position.y = lerp(b.position.y, 2.76 + surprised + (S.happy > 0 ? 0.03 : 0) - lid * 0.04, 0.2); });
+    post.getWorldPosition(v1); v1.y += 2.5; const [ex, ey] = toScreen(v1);
+    const px = clamp((pointer.x - (ex / W * 2 - 1)) * 1.6, -1, 1), py = clamp((pointer.y - (1 - ey / H * 2)) * 1.6, -1, 1);
+    pupils.forEach((p) => { p.position.x = lerp(p.position.x, px * FEEL.EYE_FOLLOW * 0.6, 0.18); p.position.y = lerp(p.position.y, py * FEEL.EYE_FOLLOW * 0.6, 0.18); });
+    // confetti
+    if (confLife > 0) {
+      confLife -= dt;
+      for (let i = 0; i < CONF; i++) { confVel[i * 3 + 1] -= 6.5 * dt; for (let k = 0; k < 3; k++) confPos[i * 3 + k] += confVel[i * 3 + k] * dt; }
+      confGeo.attributes.position.needsUpdate = true; confetti.material.opacity = clamp(confLife, 0, 1);
+    }
+  } else {
+    // lantern swings and flickers, dust drifts, camera eases into the typing pose
+    lampVel += (-FEEL.LANTERN_K * lampAng - FEEL.LANTERN_DAMP * lampVel) * dt; lampAng += lampVel * dt; lantern.rotation.z = lampAng;
+    const fl = lampOn * (1 + (reduceMotion ? 0 : Math.sin(now * 13) * 0.03 + Math.sin(now * 5.3) * 0.04));
+    lampLight.intensity = lerp(lampLight.intensity, 1.4 * fl, 0.15); lampGlass.emissiveIntensity = lerp(lampGlass.emissiveIntensity, 1.5 * fl, 0.15);
+    lantern.userData.glow.material.opacity = lerp(lantern.userData.glow.material.opacity, fl, 0.15);
+    if (!reduceMotion) { for (let i = 0; i < DUST; i++) { dustPos[i * 3 + 1] += Math.sin(now * 0.5 + i) * 0.0009 + 0.0006; if (dustPos[i * 3 + 1] > 3) dustPos[i * 3 + 1] = 0.3; dustPos[i * 3] += Math.cos(now * 0.3 + i * 1.7) * 0.0006; } dustGeo.attributes.position.needsUpdate = true; }
+    S.focus = lerp(S.focus, S.focusT, 1 - Math.exp(-5 * dt));
+    if (!drag && !S.focusT) { S.lookX = lerp(S.lookX, 0, 1 - Math.exp(-0.6 * dt)); S.lookY = lerp(S.lookY, 0, 1 - Math.exp(-0.6 * dt)); }
+  }
+
+  scene.updateMatrixWorld(); updateCamera();
+  if (inside.visible) glueForm();
+  else { // "Tap to open" bubble sits beside the flap
+    post.localToWorld(v1.set(0.75, 2.05, BD)); const [bx, by] = toScreen(v1);
+    bubble.style.transform = `translate(${Math.min(bx, W - bubble.offsetWidth - 8)}px, ${by - 34}px)`;
+  }
+  renderer.shadowMap.autoUpdate = outside.visible;
+  renderer.render(scene, camera);
+  if (!stage.dataset.sceneReady) { stage.dataset.sceneReady = "1"; $("load-status").hidden = true; }
+}
+$("open").addEventListener("click", () => { audio(); goInside(); });
+$("sound").addEventListener("click", () => { muted = !muted; if (master) master.gain.setTargetAtTime(muted ? 0 : 0.6, ac.currentTime, 0.04); $("sound").setAttribute("aria-pressed", String(!muted)); $("sound").setAttribute("aria-label", muted ? "Sound off" : "Sound on"); if (!muted) sfx.ting(); });
+addEventListener("keydown", (ev) => { if (ev.key === "Escape" && mode === "in" && !sending) goOutside(); });
+scene.environmentIntensity = 0.55;
+scene.updateMatrixWorld(); updateCamera();
+frame();
+
+// handy for checking the page: contact.html#inside opens the room straight away, #sent plays the delivery
+if (location.hash === "#inside") goInside();
+if (location.hash === "#sent") deliver();
+</script>
+</body>
+</html>
