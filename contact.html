@@ -182,7 +182,7 @@ import { RoomEnvironment } from "three/addons/environments/RoomEnvironment.js";
 /* ================= settings you can change ================= */
 // Messages are delivered by FormSubmit (free, no account). Put the address that should receive them here.
 // The first message ever sent makes FormSubmit email you an "activate" link - click it once.
-const SEND_TO_EMAIL = "Alaminhossen280230@gmail.com";
+const WEB3FORMS_KEY = "2042678a-7c43-4a82-8996-178d87de6d0c";
 const HOME_PAGE = "./index.html";
 const FEEL = {
   BLINK_MIN: 1.8, BLINK_MAX: 5,   // seconds between blinks
@@ -612,15 +612,14 @@ deskEl.addEventListener("submit", async (ev) => {
   ev.preventDefault(); if (mode !== "in" || sending) return;
   const r = checkForm();
   if (r.error) { statusEl.textContent = r.error; sfx.nope(); r.el.focus(); return; }
-  if (!SEND_TO_EMAIL) { statusEl.textContent = "Sending isn't set up yet — no address to deliver to."; sfx.nope(); return; }
   sending = true; sendBtn.disabled = true; statusEl.textContent = "Sealing your letter…"; sfx.clack();
   try {
-    const res = await fetch("https://formsubmit.co/ajax/" + encodeURIComponent(SEND_TO_EMAIL), {
-      signal: AbortSignal.timeout(20000), method: "POST", headers: { "Content-Type": "application/json", Accept: "application/json" },
-      body: JSON.stringify({ email: r.data.email, _subject: r.data.subject, message: r.data.message, _template: "box" }),
+    const res = await fetch("https://api.web3forms.com/submit", {
+      signal: AbortSignal.timeout(15000), method: "POST", headers: { "Content-Type": "application/json", Accept: "application/json" },
+      body: JSON.stringify({ access_key: WEB3FORMS_KEY, email: r.data.email, subject: r.data.subject, message: r.data.message, from_name: "ALIF. Postbox Contact" }),
     });
     const j = await res.json().catch(() => ({}));
-    if (!res.ok || String(j.success) !== "true") throw new Error("failed");
+    if (!res.ok || !j.success) throw new Error("failed");
     deskEl.reset(); statusEl.textContent = "";
     await goOutside(); await deliver();
   } catch (e) { statusEl.textContent = "The letter didn't go through. Please try again."; sfx.nope(); }
