@@ -619,10 +619,10 @@ deskEl.addEventListener("submit", async (ev) => {
       body: JSON.stringify({ access_key: WEB3FORMS_KEY, email: r.data.email, subject: r.data.subject, message: r.data.message, from_name: "ALIF. Postbox Contact" }),
     });
     const j = await res.json().catch(() => ({}));
-    if (!res.ok || !j.success) throw new Error("failed");
+    if (!res.ok || !j.success) throw new Error(j.message || "Error " + res.status);
     deskEl.reset(); statusEl.textContent = "";
     await goOutside(); await deliver();
-  } catch (e) { statusEl.textContent = "The letter didn't go through. Please try again."; sfx.nope(); }
+  } catch (e) { statusEl.textContent = e.message; sfx.nope(); }
   sending = false; sendBtn.disabled = false;
 });
 $("back").addEventListener("click", () => { if (sending) return; if (mode === "in") goOutside(); else if (mode === "out") location.href = HOME_PAGE; });
@@ -712,4 +712,4 @@ if (location.hash === "#inside") goInside();
 if (location.hash === "#sent") deliver();
 </script>
 </body>
-</html>
+ </html>
